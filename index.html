@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alim Knit (BD) Ltd. — Fabric Development Catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --bg:#f1f5f9;
+  --surface:#ffffff;
+  --surface-2:#f8fafc;
+  --ink:#0f172a;
+  --ink-2:#334155;
+  --mute:#64748b;
+  --line:#e2e8f0;
+  --line-strong:#cbd5e1;
+  --brand:#0f172a;
+  --accent:#0f766e;
+  --accent-soft:#ccfbf1;
+  --accent-ink:#115e59;
+  --ok:#15803d;
+  --ok-bg:#dcfce7;
+  --warn:#b45309;
+  --warn-bg:#fef3c7;
+  --bad:#b91c1c;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05);
+  --shadow-md:0 4px 16px rgba(15,23,42,.07);
+  --shadow-lg:0 20px 50px rgba(15,23,42,.18);
+  --radius:14px;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Inter","Noto Sans Bengali",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,.brand-title{font-family:"Plus Jakarta Sans","Inter","Noto Sans Bengali",system-ui,sans-serif}
+.num{font-variant-numeric:tabular-nums}
+
+button.b{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:8px 13px;border:1px solid var(--line-strong);border-radius:10px;
+  background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600;
+  cursor:pointer;transition:all .15s ease;white-space:nowrap;box-shadow:var(--shadow-sm);
+}
+button.b:hover{background:var(--surface-2);border-color:#94a3b8;transform:translateY(-1px)}
+button.b:active{transform:scale(.97)}
+button.b:disabled{opacity:.55;cursor:not-allowed;transform:none}
+button.b i{font-size:16px;line-height:1}
+button.b.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+button.b.primary:hover{background:#1e293b}
+button.b.accent{background:var(--accent);border-color:var(--accent);color:#fff}
+button.b.accent:hover{background:#0d9488}
+button.b.ghost{border-color:transparent;background:transparent;box-shadow:none;color:var(--ink-2)}
+button.b.ghost:hover{background:var(--surface-2);color:var(--ink)}
+button.b.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+button.b.icon{padding:7px;width:34px;height:34px}
+
+input,select{
+  padding:9px 12px;border:1px solid var(--line-strong);border-radius:10px;
+  font:inherit;font-size:13.5px;color:var(--ink);background:var(--surface);
+  min-width:0;transition:border-color .15s,box-shadow .15s;
+}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(15,118,110,.14)}
+
+.wrap{max-width:1360px;margin:0 auto;padding:16px 20px 32px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sp{justify-content:space-between}
+
+.topbar{
+  position:sticky;top:10px;z-index:20;
+  background:rgba(255,255,255,.92);backdrop-filter:blur(12px);
+  border:1px solid var(--line);border-radius:16px;padding:12px 18px;
+  margin-bottom:16px;box-shadow:var(--shadow-md);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:12px}
+.logo{
+  width:42px;height:42px;border-radius:12px;
+  background:linear-gradient(135deg,#0f172a 0%,#0f766e 100%);
+  color:#fff;display:inline-flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:14px;letter-spacing:.5px;flex-shrink:0;
+  box-shadow:0 4px 10px rgba(15,118,110,.25);
+}
+.brand-title{font-size:16px;font-weight:800;letter-spacing:-.01em;color:var(--ink);line-height:1.2}
+.brand-sub{font-size:12px;color:var(--mute);margin-top:2px}
+.staff-badge{font-size:11.5px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);padding:4px 10px;border-radius:99px;display:inline-flex;align-items:center;gap:5px}
+
+.stg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+@media(max-width:860px){.stg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.stg{grid-template-columns:1fr}}
+.st{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
+  padding:13px 16px;box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:space-between;gap:10px;
+  position:relative;overflow:hidden;
+}
+.st::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--accent)}
+.st.s-blue::before{background:#0284c7}
+.st.s-green::before{background:#16a34a}
+.st.s-slate::before{background:#475569}
+.st-lbl{font-size:11.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.st-val{font-size:22px;font-weight:800;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}
+.st-ico{width:38px;height:38px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:19px}
+
+.search-box{position:relative;flex:1;min-width:220px}
+.search-box i.ti-search{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:16px;pointer-events:none}
+.search-box input{width:100%;padding-left:34px;padding-right:32px}
+.search-clear{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;display:none;border-radius:6px}
+
+/* Catalog Grid */
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:14px}
+.it{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;
+  overflow:hidden;box-shadow:var(--shadow-sm);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+  display:flex;flex-direction:column;cursor:pointer;
+}
+.it:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:#94a3b8}
+.it-media{position:relative;height:178px;background:linear-gradient(135deg,#f8fafc,#e2e8f0);overflow:hidden;border-bottom:1px solid var(--line)}
+.it-media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s ease}
+.it:hover .it-media img{transform:scale(1.03)}
+.it-noimg{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#94a3b8;font-size:12px;gap:4px}
+.it-noimg i{font-size:28px}
+.it-wm{position:absolute;left:10px;bottom:10px;background:rgba(15,23,42,.78);backdrop-filter:blur(4px);color:#fff;font-size:10.5px;font-weight:700;padding:3px 9px;border-radius:99px}
+.it-body{padding:14px;display:flex;flex-direction:column;flex:1}
+.it-top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}
+.cat-tag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--surface-2);border:1px solid var(--line);color:var(--ink-2);max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:#e2e8f0;color:var(--ink-2);white-space:nowrap}
+.pill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.wa{background:var(--warn-bg);color:var(--warn)}
+.it h4{margin:0 0 8px;font-size:16.5px;font-weight:800;color:var(--ink);letter-spacing:-.01em}
+.it-specs{width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:12px}
+.it-specs td{padding:4px 0;border-top:1px solid #f1f5f9}
+.it-specs td:first-child{color:var(--mute);width:42%}
+.it-specs td:last-child{text-align:right;font-weight:600;color:var(--ink)}
+.it-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:8px;border-top:1px solid var(--line)}
+.empty-state{grid-column:1/-1;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:48px 16px;text-align:center;color:var(--mute)}
+
+/* Login */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top right,#e0f2fe 0%,#f1f5f9 45%,#ecfdf5 100%)}
+.login-card{width:min(94vw,400px);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow-lg)}
+.login-card h2{margin:14px 0 4px;font-size:21px;font-weight:800}
+.login-card p.sub{margin:0 0 20px;color:var(--mute);font-size:13px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:5px}
+.pw-wrap{position:relative}
+.pw-wrap input{width:100%;padding-right:38px}
+.pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;font-size:17px}
+
+/* Spec Modal */
+dialog{border:1px solid var(--line);border-radius:18px;padding:0;box-shadow:var(--shadow-lg);background:var(--surface);max-height:92vh;overflow:hidden;width:min(96vw,700px)}
+dialog::backdrop{background:rgba(15,23,42,.55);backdrop-filter:blur(4px)}
+.dlg-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface-2)}
+.dlg-body{padding:18px;overflow-y:auto;max-height:calc(92vh - 64px)}
+.spec-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.spec-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.spec-ref-row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 4px}
+.spec-ref{font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
+.mi{position:relative;margin:12px 0 8px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#f8fafc}
+.mi img{width:100%;max-height:360px;object-fit:cover;display:block}
+.wm{position:absolute;left:10px;bottom:10px;background:rgba(15,23,42,.82);color:#fff;font-size:11px;font-weight:700;padding:4px 11px;border-radius:99px}
+.th{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:8px;margin-top:8px}
+.th img{width:100%;height:60px;object-fit:cover;border-radius:9px;border:2px solid transparent;cursor:pointer}
+.th img.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(15,118,110,.2)}
+.sec-title{font-size:12.5px;font-weight:700;color:var(--ink);margin:16px 0 8px;display:flex;align-items:center;justify-content:space-between;text-transform:uppercase;letter-spacing:.04em}
+.ct{width:100%;border-collapse:collapse;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ct td{padding:8px 12px;border-bottom:1px solid var(--line);font-size:13px}
+.ct tr:nth-child(even) td{background:#f8fafc}
+.ct tr:last-child td{border-bottom:0}
+.ct td:first-child{color:var(--mute);font-weight:600;width:40%;font-size:12px;text-transform:uppercase}
+.ct td:last-child{color:var(--ink);font-weight:600}
+.at{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:var(--surface-2);font-size:12.5px}
+.at img{width:40px;height:40px;object-fit:cover;border-radius:7px;border:1px solid var(--line)}
+.at span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+.spec-ft{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:14px;padding-top:8px;font-size:11px;color:var(--mute)}
+
+#toast{position:fixed;right:18px;bottom:18px;max-width:min(92vw,420px);background:#0f172a;color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:500;display:none;z-index:9999;box-shadow:var(--shadow-lg)}
+
+/* Export & Print Engine */
+#exportStage{position:fixed;left:-20000px;top:0;z-index:-1;background:#fff}
+#printMount{display:none}
+@media print{
+  @page{margin:10mm}
+  body{background:#fff!important}
+  body>*:not(#printMount){display:none!important}
+  #printMount{display:block!important}
+}
+
+.exp-sheet{background:#fff;color:#0f172a;font-family:"Inter","Noto Sans Bengali",system-ui,sans-serif;box-sizing:border-box}
+.exp-hd{display:flex;justify-content:space-between;align-items:center;border-bottom:2.5px solid #0f172a;padding-bottom:12px;margin-bottom:14px}
+.exp-brand{display:flex;align-items:center;gap:12px}
+.exp-logo{width:44px;height:44px;border-radius:10px;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px}
+.exp-co{font-size:17px;font-weight:800;color:#0f172a}
+.exp-addr{font-size:11px;color:#475569;margin-top:2px}
+.exp-doc{text-align:right}
+.exp-doc-type{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0f766e}
+.exp-doc-meta{font-size:11px;color:#475569;margin-top:2px}
+.exp-hero{display:flex;justify-content:space-between;align-items:center;background:#f8fafc;border:1px solid #cbd5e1;border-left:5px solid #0f766e;border-radius:10px;padding:12px 16px;margin-bottom:14px}
+.exp-ref{font-size:22px;font-weight:800;color:#0f172a}
+.exp-cat{font-size:12px;font-weight:600;color:#475569;margin-top:2px}
+.exp-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.exp-kpi{border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px;background:#fff}
+.exp-kpi div{font-size:10px;font-weight:700;text-transform:uppercase;color:#64748b}
+.exp-kpi b{font-size:13px;font-weight:700;color:#0f172a;display:block;margin-top:2px}
+.exp-img-box{position:relative;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#f8fafc;margin-bottom:12px;text-align:center}
+.exp-img-box img{width:100%;max-height:290px;object-fit:contain;display:block;margin:0 auto}
+.exp-img-empty{padding:34px;text-align:center;color:#64748b;font-size:12px;border:1px dashed #cbd5e1;border-radius:10px;margin-bottom:12px}
+.exp-thumbs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.exp-thumbs img{width:100%;height:74px;object-fit:cover;border-radius:7px;border:1px solid #cbd5e1}
+.exp-sec-h{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#0f172a;border-bottom:1px solid #cbd5e1;padding-bottom:5px;margin:12px 0 8px}
+.exp-spec-grid{width:100%;border-collapse:collapse;border:1px solid #cbd5e1}
+.exp-spec-grid td{padding:7px 10px;border-bottom:1px solid #e2e8f0;font-size:12px}
+.exp-spec-grid td.k{width:24%;font-weight:700;color:#475569;font-size:11px;text-transform:uppercase;background:#f1f5f9;border-right:1px solid #e2e8f0}
+.exp-spec-grid td.v{width:26%;font-weight:600;color:#0f172a;border-right:1px solid #e2e8f0}
+.exp-spec-grid td.v:last-child{border-right:0}
+.exp-sign{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:24px;padding-top:10px}
+.exp-sign-box{border-top:1px solid #64748b;padding-top:5px;font-size:10.5px;color:#475569;text-align:center;font-weight:600}
+.exp-ft{display:flex;justify-content:space-between;border-top:1px solid #cbd5e1;margin-top:14px;padding-top:8px;font-size:10.5px;color:#64748b}
+.exp-cat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.exp-cat-card{border:1px solid #cbd5e1;border-radius:10px;padding:10px;background:#fff;break-inside:avoid}
+.exp-cat-card img{width:100%;height:125px;object-fit:cover;border-radius:7px;border:1px solid #e2e8f0;margin:6px 0}
+.exp-cat-noimg{height:125px;border-radius:7px;background:#f8fafc;border:1px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;color:#94a3b8;font-size:11px;margin:6px 0}
+.exp-cat-card table{width:100%;border-collapse:collapse;font-size:10.5px}
+.exp-cat-card td{padding:3px 0;border-top:1px solid #f1f5f9}
+.exp-cat-card td:first-child{color:#64748b}
+.exp-cat-card td:last-child{text-align:right;font-weight:600}
+</style>
+</head>
+<body>
+
+<div id="login" class="login-wrap" hidden>
+  <form id="loginForm" class="login-card">
+    <div class="row">
+      <span class="logo">AK</span>
+      <div>
+        <div class="brand-title">ALIM KNIT (BD) LTD.</div>
+        <div class="brand-sub">Textile R&amp;D Fabric Catalog</div>
+      </div>
+    </div>
+    <h2>Sign in</h2>
+    <p class="sub">Access verified fabric developments and technical spec sheets.</p>
+    <div class="field">
+      <label for="em">Staff Email</label>
+      <input id="em" type="email" autocomplete="username" placeholder="name@alimknit.com" required style="width:100%">
+    </div>
+    <div class="field">
+      <label for="pw">Password</label>
+      <div class="pw-wrap">
+        <input id="pw" type="password" autocomplete="current-password" placeholder="Enter password" required>
+        <button type="button" class="pw-toggle" id="pwToggle" aria-label="Toggle password"><i class="ti ti-eye"></i></button>
+      </div>
+    </div>
+    <button class="b primary" id="go" type="submit" style="width:100%;padding:10px"><i class="ti ti-login"></i>Sign In to Catalog</button>
+    <p id="lerr" style="color:var(--bad);font-size:12.5px;margin:10px 0 0;min-height:18px"></p>
+  </form>
+</div>
+
+<div id="app" class="wrap" hidden>
+  <header class="topbar noprint">
+    <div class="brand">
+      <span class="logo">AK</span>
+      <div>
+        <div class="brand-title">ALIM KNIT (BD) LTD.</div>
+        <div class="brand-sub">Fabric Development Catalog &bull; All Available Developments</div>
+      </div>
+    </div>
+    <div class="row">
+      <span class="staff-badge" id="staffName"><i class="ti ti-user-check"></i>Staff</span>
+      <button class="b" id="out"><i class="ti ti-logout"></i>Logout</button>
+    </div>
+  </header>
+
+  <div class="stg noprint">
+    <div class="st"><div><div class="st-lbl">Total Fabrics</div><div class="st-val num" id="sTot">0</div></div><div class="st-ico"><i class="ti ti-layers-subtract"></i></div></div>
+    <div class="st s-blue"><div><div class="st-lbl">Categories</div><div class="st-val num" id="sCat">0</div></div><div class="st-ico"><i class="ti ti-category"></i></div></div>
+    <div class="st s-green"><div><div class="st-lbl">Completed</div><div class="st-val num" id="sDone">0</div></div><div class="st-ico"><i class="ti ti-circle-check"></i></div></div>
+    <div class="st s-slate"><div><div class="st-lbl">Matching Results</div><div class="st-val num" id="sShow">0</div></div><div class="st-ico"><i class="ti ti-filter"></i></div></div>
+  </div>
+
+  <div class="card row noprint">
+    <div class="search-box">
+      <i class="ti ti-search"></i>
+      <input id="q" placeholder="Search ref, fabrication, composition, buyer, GSM...">
+      <button type="button" class="search-clear" id="qClr" aria-label="Clear search"><i class="ti ti-x"></i></button>
+    </div>
+    <select id="cat"></select>
+    <select id="stt"></select>
+    <button type="button" class="b ghost sm" id="rstFilter" hidden><i class="ti ti-filter-off"></i>Reset</button>
+    <span id="cnt" class="num" style="color:var(--mute);font-size:12.5px;font-weight:600">0 fabrics</span>
+    <button class="b" id="jpg"><i class="ti ti-photo"></i>Export JPG</button>
+    <button class="b" id="pdf"><i class="ti ti-file-type-pdf"></i>Export PDF</button>
+    <button class="b primary" id="prn"><i class="ti ti-printer"></i>Print Catalog</button>
+  </div>
+
+  <div id="grid"></div>
+
+  <div class="row noprint sp" style="margin-top:16px">
+    <span id="pgInfo" class="num" style="font-size:12.5px;color:var(--mute)"></span>
+    <div class="row">
+      <button class="b sm" id="prev"><i class="ti ti-chevron-left"></i>Prev</button>
+      <span id="pg" class="num" style="font-size:13px;font-weight:600;padding:0 6px">1 / 1</span>
+      <button class="b sm" id="next">Next<i class="ti ti-chevron-right"></i></button>
+    </div>
+  </div>
+</div>
+
+<dialog id="vd">
+  <div class="dlg-head">
+    <b id="vdTitle">Fabric Technical Spec Card</b>
+    <div class="row">
+      <button class="b sm" id="vj"><i class="ti ti-photo"></i>JPG</button>
+      <button class="b sm" id="vf"><i class="ti ti-file-type-pdf"></i>PDF</button>
+      <button class="b sm primary" id="vr"><i class="ti ti-printer"></i>Print</button>
+      <button class="b ghost icon" id="vx" aria-label="Close"><i class="ti ti-x"></i></button>
+    </div>
+  </div>
+  <div class="dlg-body"><div id="vc"></div></div>
+</dialog>
+
+<div id="exportStage" aria-hidden="true"></div>
+<div id="printMount"></div>
+<div id="toast"></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,doc,getDocs,addDoc,updateDoc,getDoc,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const cfg={apiKey:"AIzaSyBmTUyAU6G3OADmoBkFLwDg7wXJHIW-SNs",authDomain:"alim-knit-bd-ltd.firebaseapp.com",projectId:"alim-knit-bd-ltd",storageBucket:"alim-knit-bd-ltd.firebasestorage.app",messagingSenderId:"697316766719",appId:"1:697316766719:web:d2fb434b6cab388e89edca"};
+const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
+
+const FL=[
+  ["fabrication","Fabrication / Type"],["composition","Composition"],["yarn","Yarn Count"],["gsm","GSM"],
+  ["gauge","Gauge"],["color","Color"],["control","Control No."],["shrinkage","Shrinkage"],
+  ["l","Length Shrinkage (L%)"],["w","Width Shrinkage (W%)"],["sp","Spirality (SP%)"],
+  ["hanger","Hanger Copy"],["buyer","Buyer / Development"],["date","Date"],["sl","S.L"],["remarks","Remarks / Old Ref No."]
+];
+
+const $=s=>document.querySelector(s);
+const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const safeName=s=>String(s||"export").replace(/[\\/:*?"<>|]+/g,"_").trim()||"export";
+const fmtShrink=r=>{const p=[r.l,r.w,r.sp].filter(x=>x!==undefined&&x!=="");return p.length?p.join(" × "):r.shrinkage||"—"};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",5000)};
+
+let all=[],page=0,started=false,sid=null,hb=null,uname="",lastMinuteTick=0;
+const PER=24;
+const imgCache=new Map();
+
+$("#pwToggle").onclick=()=>{const p=$("#pw");const show=p.type==="password";p.type=show?"text":"password";$("#pwToggle i").className=show?"ti ti-eye-off":"ti ti-eye"};
+$("#loginForm").onsubmit=async ev=>{
+  ev.preventDefault();$("#lerr").textContent="";
+  const btn=$("#go");btn.disabled=true;btn.innerHTML='<i class="ti ti-loader-2"></i>Signing in...';
+  try{await signInWithEmailAndPassword(auth,$("#em").value.trim(),$("#pw").value)}
+  catch(x){$("#lerr").textContent="Invalid email or password."}
+  finally{btn.disabled=false;btn.innerHTML='<i class="ti ti-login"></i>Sign In to Catalog'}
+};
+
+$("#out").onclick=async()=>{
+  clearInterval(hb);hb=null;started=false;
+  await beat(false);sid=null;
+  await signOut(auth);
+};
+
+onAuthStateChanged(auth,async u=>{
+  if(!u){$("#login").hidden=false;$("#app").hidden=true;clearInterval(hb);hb=null;started=false;sid=null;return}
+  try{
+    await load();
+    $("#login").hidden=true;$("#app").hidden=false;
+    if(!started){started=true;track(u)}
+  }catch(x){
+    toast("Your account has no active access. Ask the admin.");
+    await signOut(auth);
+    $("#login").hidden=false;$("#app").hidden=true;
+  }
+});
+
+async function track(u){
+  const now=Date.now();lastMinuteTick=now;
+  try{
+    const me=await getDoc(doc(db,"users",u.uid));
+    uname=me.exists()&&me.data().name?me.data().name:u.email;
+    $("#staffName").innerHTML=`<i class="ti ti-user-check"></i>${e(uname)}`;
+    await updateDoc(doc(db,"users",u.uid),{lastLogin:now,lastSeen:now,sessionStart:now});
+  }catch(_){uname=u.email}
+  try{sid=(await addDoc(collection(db,"sessions"),{uid:u.uid,name:uname,start:now,end:now})).id}catch(_){}
+  hb=setInterval(()=>beat(true),60000);
+}
+async function beat(countMinute){
+  const u=auth.currentUser;if(!u)return;
+  const now=Date.now();
+  const payload={lastSeen:now};
+  if(countMinute&&now-lastMinuteTick>=50000){payload.totalMin=increment(1);lastMinuteTick=now}
+  try{await updateDoc(doc(db,"users",u.uid),payload)}catch(_){}
+  try{if(sid)await updateDoc(doc(db,"sessions",sid),{end:now})}catch(_){}
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&started)beat(false)});
+
+const gid=l=>{
+  const s=String(l||"").trim();
+  if(/\/folders\//i.test(s))return"";
+  const m=s.match(/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})|^([\w-]{20,})$/);
+  return m?(m[1]||m[2]||m[3]):"";
+};
+const imgs=r=>Array.isArray(r.images)&&r.images.length
+  ?r.images.map(x=>({id:gid(x.id)||x.id,name:x.name||"Swatch Image"})).filter(x=>x.id)
+  :String(r.imageLink||"").split(/[,\s]+/).map(gid).filter(Boolean).map((id,i)=>({id,name:"Image "+(i+1)}));
+const iu=(id,w)=>`https://lh3.googleusercontent.com/d/${id}=w${w}`;
+const iuFallback=(id,w)=>`https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
+const viewUrl=id=>`https://drive.google.com/file/d/${id}/view?usp=sharing`;
+const dlUrl=id=>`https://drive.usercontent.google.com/download?id=${id}&export=download`;
+
+window.__imgErr=(el,id,w)=>{
+  if(!el.dataset.fb){el.dataset.fb="1";el.src=iuFallback(id,w)}
+  else{el.style.display="none"}
+};
+
+async function load(){
+  const s=await getDocs(collection(db,"fabrics"));
+  all=s.docs.map(d=>({id:d.id,...d.data()}));
+  all.sort((a,b)=>String(a.ref).localeCompare(String(b.ref),undefined,{numeric:true}));
+  const o=(t,l)=>`<option value="">${t}</option>`+l.map(x=>`<option value="${e(x)}">${e(x)}</option>`).join("");
+  $("#cat").innerHTML=o("All Categories",[...new Set(all.map(r=>r.category).filter(Boolean))].sort());
+  $("#stt").innerHTML=o("All Statuses",[...new Set(all.map(r=>r.devStatus).filter(Boolean))]);
+  draw();
+}
+
+function filtered(){
+  const q=$("#q").value.trim().toLowerCase(),c=$("#cat").value,s=$("#stt").value;
+  $("#qClr").style.display=q?"block":"none";
+  $("#rstFilter").hidden=!(q||c||s);
+  return all.filter(r=>(!c||r.category===c)&&(!s||r.devStatus===s)&&(!q||Object.values(r).join(" ").toLowerCase().includes(q)));
+}
+
+const badge=s=>s?`<span class="pill ${/complet/i.test(s)?"ok":"wa"}">${e(s)}</span>`:"";
+
+function draw(){
+  const rows=filtered(),n=Math.max(1,Math.ceil(rows.length/PER));page=Math.min(page,n-1);
+  const start=page*PER,slice=rows.slice(start,start+PER);
+  $("#sTot").textContent=all.length;
+  $("#sCat").textContent=new Set(all.map(r=>r.category).filter(Boolean)).size;
+  $("#sDone").textContent=all.filter(r=>/complet/i.test(r.devStatus||"")).length;
+  $("#sShow").textContent=rows.length;
+  $("#cnt").textContent=`${rows.length} fabric${rows.length===1?"":"s"}`;
+  $("#pg").textContent=`${page+1} / ${n}`;
+  $("#pgInfo").textContent=rows.length?`Showing ${start+1}–${start+slice.length} of ${rows.length}`:"No matching fabrics";
+  $("#prev").disabled=page<=0;$("#next").disabled=page>=n-1;
+
+  if(!slice.length){
+    $("#grid").innerHTML=`<div class="empty-state"><i class="ti ti-layers-off" style="font-size:36px;display:block;margin-bottom:8px;color:#94a3b8"></i>No fabric developments match your search or filters.</div>`;
+    return;
+  }
+  $("#grid").innerHTML=slice.map(r=>{
+    const im=imgs(r)[0];
+    return `<article class="it" data-v="${e(r.id)}">
+      <div class="it-media">
+        ${im
+          ?`<img src="${iu(im.id,540)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(im.id)}',540)"><span class="it-wm">alimknitbd</span>`
+          :`<div class="it-noimg"><i class="ti ti-photo-off"></i><span>No swatch photo</span></div>`}
+      </div>
+      <div class="it-body">
+        <div class="it-top"><span class="cat-tag">${e(r.category||"General")}</span>${badge(r.devStatus)}</div>
+        <h4>${e(r.ref)}</h4>
+        <table class="it-specs">
+          <tr><td>Fabrication</td><td>${e(r.fabrication||"—")}</td></tr>
+          <tr><td>Composition</td><td>${e(r.composition||"—")}</td></tr>
+          <tr><td>GSM / Gauge</td><td class="num">${e(r.gsm||"—")} / ${e(r.gauge||"—")}</td></tr>
+          <tr><td>Shrinkage</td><td class="num">${e(fmtShrink(r))}</td></tr>
+        </table>
+        <div class="it-foot">
+          <span style="font-size:11.5px;color:var(--mute)">${e(r.buyer||r.date||"Alim Knit R&D")}</span>
+          <button type="button" class="b sm primary" data-v="${e(r.id)}"><i class="ti ti-file-description"></i>Open Spec</button>
+        </div>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+$("#q").oninput=()=>{page=0;draw()};
+$("#qClr").onclick=()=>{$("#q").value="";page=0;draw()};
+$("#cat").onchange=$("#stt").onchange=()=>{page=0;draw()};
+$("#rstFilter").onclick=()=>{$("#q").value="";$("#cat").value="";$("#stt").value="";page=0;draw()};
+$("#prev").onclick=()=>{page=Math.max(0,page-1);draw()};
+$("#next").onclick=()=>{page++;draw()};
+
+// Spec Modal
+let curRec=null,sel=0;
+$("#vd").addEventListener("click",ev=>{if(ev.target===$("#vd"))$("#vd").close()});
+$("#vx").onclick=()=>$("#vd").close();
+
+function cardHtml(r,s){
+  const im=imgs(r),cur=im[s]||im[0];
+  return `<div class="spec-card">
+    <div class="spec-hd">
+      <div class="row" style="gap:10px">
+        <span class="logo" style="width:36px;height:36px;font-size:12px">AK</span>
+        <div>
+          <b style="font-size:14px">ALIM KNIT (BD) LTD.</b>
+          <div style="font-size:11.5px;color:var(--mute)">Nayapara, Kashimpur, Gazipur &bull; R&amp;D Division</div>
+        </div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:11px;font-weight:700;color:var(--accent);text-transform:uppercase;letter-spacing:.05em">Technical Spec Card</div>
+        <div style="font-size:11.5px;color:var(--mute)">${new Date().toLocaleDateString("en-GB")}</div>
+      </div>
+    </div>
+    <div class="spec-ref-row">
+      <div>
+        <div class="spec-ref">${e(r.ref)}</div>
+        <div style="font-size:12px;color:var(--mute)">${e(r.category||"Uncategorized")}${r.buyer?" &bull; "+e(r.buyer):""}</div>
+      </div>
+      ${badge(r.devStatus)}
+    </div>
+    ${cur?`<div class="mi"><img src="${iu(cur.id,1000)}" alt="" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(cur.id)}',1000)"><span class="wm">alimknitbd</span></div>`:""}
+    ${im.length>1?`<div class="th">${im.map((x,i)=>`<img data-i="${i}" class="${i===s?"sel":""}" src="${iu(x.id,240)}" alt="" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(x.id)}',240)">`).join("")}</div>`:""}
+    <div class="sec-title"><span>Fabric Design &amp; Technical Details</span></div>
+    <table class="ct">${FL.filter(f=>r[f[0]]).map(f=>`<tr><td>${f[1]}</td><td>${e(r[f[0]])}</td></tr>`).join("")}</table>
+    ${im.length?`<div class="sec-title"><span>Attached Swatches &amp; Documents</span><span style="font-weight:500;color:var(--mute)">${im.length} file${im.length>1?"s":""}</span></div>
+      ${im.map((x,i)=>`<div class="at">
+        <img src="${iu(x.id,120)}" alt="" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(x.id)}',120)">
+        <span>${e(x.name)}</span>
+        <a class="b sm ghost" href="${viewUrl(x.id)}" target="_blank" rel="noopener"><i class="ti ti-external-link"></i>Open</a>
+        <button type="button" class="b sm" data-dl-idx="${i}"><i class="ti ti-download"></i>Download</button>
+      </div>`).join("")}`:""}
+    <div class="spec-ft"><span>ALIM KNIT (BD) LTD. &bull; Textile R&amp;D</span><span>Ref: ${e(r.ref)}</span></div>
+  </div>`;
+}
+const renderV=()=>{
+  $("#vdTitle").textContent="Spec Sheet: "+(curRec?.ref||"");
+  $("#vc").innerHTML=cardHtml(curRec,sel);
+};
+
+$("#grid").onclick=ev=>{
+  const card=ev.target.closest("[data-v]");if(!card)return;
+  curRec=all.find(x=>x.id===card.dataset.v);if(!curRec)return;
+  sel=0;renderV();$("#vd").showModal();
+};
+
+$("#vc").onclick=async ev=>{
+  const img=ev.target.closest("img[data-i]");
+  if(img){sel=+img.dataset.i;renderV();return}
+  const dlBtn=ev.target.closest("button[data-dl-idx]");
+  if(dlBtn){
+    const im=imgs(curRec)[+dlBtn.dataset.dlIdx];if(!im)return;
+    dlBtn.disabled=true;
+    const dataUrl=await fetchImageDataUrl(im.id,1600);
+    dlBtn.disabled=false;
+    if(dataUrl){
+      const a=document.createElement("a");a.href=dataUrl;a.download=safeName((curRec.ref||"fabric")+"_"+(im.name||"image"))+".jpg";a.click();
+    }else{
+      window.open(dlUrl(im.id),"_blank","noopener");
+    }
+  }
+};
+
+// CORS-safe Image Fetcher
+async function fetchImageDataUrl(id,w=1000){
+  const key=id+"_"+w;
+  if(imgCache.has(key))return imgCache.get(key);
+  const tryCors=url=>new Promise(res=>{
+    const im=new Image();
+    im.crossOrigin="anonymous";
+    im.referrerPolicy="no-referrer";
+    im.onload=()=>{
+      try{
+        const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;
+        c.getContext("2d").drawImage(im,0,0);
+        res(c.toDataURL("image/jpeg",.92));
+      }catch(_){res(null)}
+    };
+    im.onerror=()=>res(null);
+    im.src=url;
+  });
+  const d1=await tryCors(iu(id,w));
+  if(d1){imgCache.set(key,d1);return d1}
+  const d2=await tryCors(iuFallback(id,w));
+  if(d2){imgCache.set(key,d2);return d2}
+  return null;
+}
+
+async function captureStage(html,widthPx){
+  const st=$("#exportStage");
+  st.innerHTML=html;
+  const el=st.firstElementChild;
+  const allImgs=[...el.querySelectorAll("img")];
+  await Promise.all(allImgs.map(im=>im.complete?Promise.resolve():new Promise(res=>{im.onload=res;im.onerror=res})));
+  const canvas=await html2canvas(el,{scale:2,backgroundColor:"#ffffff",useCORS:true,width:widthPx,windowWidth:widthPx});
+  st.innerHTML="";
+  return canvas;
+}
+
+// Single Card Executive Spec Export
+async function buildSingleExportHtml(r,s){
+  const im=imgs(r),cur=im[s]||im[0];
+  const mainData=cur?await fetchImageDataUrl(cur.id,1200):null;
+  const secThumbs=[];
+  for(const x of im.slice(0,4)){const d=await fetchImageDataUrl(x.id,360);if(d)secThumbs.push(d)}
+  const pairs=FL.filter(f=>r[f[0]]);
+  let rowsHtml="";
+  for(let i=0;i<pairs.length;i+=2){
+    const a=pairs[i],b=pairs[i+1];
+    rowsHtml+=`<tr>
+      <td class="k">${a[1]}</td><td class="v">${e(r[a[0]])}</td>
+      ${b?`<td class="k">${b[1]}</td><td class="v">${e(r[b[0]])}</td>`:`<td class="k"></td><td class="v"></td>`}
+    </tr>`;
+  }
+  const stPill=r.devStatus?`<span class="pill ${/complet/i.test(r.devStatus)?"ok":"wa"}">${e(r.devStatus)}</span>`:"";
+  return `<div class="exp-sheet" style="width:794px;padding:28px 32px">
+    <div class="exp-hd">
+      <div class="exp-brand">
+        <div class="exp-logo">AK</div>
+        <div>
+          <div class="exp-co">ALIM KNIT (BD) LTD.</div>
+          <div class="exp-addr">Nayapara, Kashimpur, Gazipur, Bangladesh &bull; Textile R&amp;D Division</div>
+        </div>
+      </div>
+      <div class="exp-doc">
+        <div class="exp-doc-type">Fabric Technical Spec Sheet</div>
+        <div class="exp-doc-meta">Generated: ${new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}</div>
+      </div>
+    </div>
+    <div class="exp-hero">
+      <div>
+        <div class="exp-ref">${e(r.ref)}</div>
+        <div class="exp-cat">${e(r.category||"General Development")}${r.buyer?" &bull; Buyer: "+e(r.buyer):""}</div>
+      </div>
+      ${stPill}
+    </div>
+    <div class="exp-kpis">
+      <div class="exp-kpi"><div>Fabrication</div><b>${e(r.fabrication||"—")}</b></div>
+      <div class="exp-kpi"><div>Composition</div><b>${e(r.composition||"—")}</b></div>
+      <div class="exp-kpi"><div>GSM / Gauge</div><b>${e(r.gsm||"—")} / ${e(r.gauge||"—")}</b></div>
+      <div class="exp-kpi"><div>Shrinkage (L&times;W&times;SP)</div><b>${e(fmtShrink(r))}</b></div>
+    </div>
+    ${mainData
+      ?`<div class="exp-img-box"><img src="${mainData}" alt=""><span class="wm">alimknitbd</span></div>`
+      :(cur?`<div class="exp-img-empty">Fabric Swatch Linked (ID: ${e(cur.id)}) &mdash; Open in Drive to view full resolution</div>`:"")}
+    ${secThumbs.length>1?`<div class="exp-thumbs">${secThumbs.map(d=>`<img src="${d}" alt="">`).join("")}</div>`:""}
+    <div class="exp-sec-h">Technical Parameters &amp; Development Details</div>
+    <table class="exp-spec-grid">${rowsHtml}</table>
+    <div class="exp-sign">
+      <div class="exp-sign-box">Prepared By (R&amp;D)</div>
+      <div class="exp-sign-box">Checked By (In-Charge)</div>
+      <div class="exp-sign-box">Approved By</div>
+    </div>
+    <div class="exp-ft">
+      <span>ALIM KNIT (BD) LTD. &mdash; Confidential R&amp;D Technical Document</span>
+      <span>Ref: ${e(r.ref)} &bull; Page 1 of 1</span>
+    </div>
+  </div>`;
+}
+
+$("#vj").onclick=async()=>{
+  const btn=$("#vj");btn.disabled=true;toast("Generating high-res JPG...");
+  try{
+    const c=await captureStage(await buildSingleExportHtml(curRec,sel),794);
+    const a=document.createElement("a");a.href=c.toDataURL("image/jpeg",.95);a.download=safeName(curRec.ref)+"_Spec.jpg";a.click();
+    toast("JPG exported");
+  }catch(x){toast("Export failed: "+x.message)}
+  finally{btn.disabled=false}
+};
+
+$("#vf").onclick=async()=>{
+  const btn=$("#vf");btn.disabled=true;toast("Generating A4 PDF...");
+  try{
+    const c=await captureStage(await buildSingleExportHtml(curRec,sel),794);
+    const pdf=new window.jspdf.jsPDF("p","mm","a4");
+    const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
+    const imgW=pw-12,imgH=c.height*imgW/c.width;
+    if(imgH<=ph-12){pdf.addImage(c.toDataURL("image/jpeg",.94),"JPEG",6,6,imgW,imgH)}
+    else{
+      let y=0,pgIdx=0;const sliceMax=Math.floor(c.width*(ph-12)/imgW);
+      while(y<c.height){
+        const sh=Math.min(sliceMax,c.height-y);
+        const sc=document.createElement("canvas");sc.width=c.width;sc.height=sh;
+        sc.getContext("2d").drawImage(c,0,y,c.width,sh,0,0,c.width,sh);
+        if(pgIdx>0)pdf.addPage();
+        pdf.addImage(sc.toDataURL("image/jpeg",.94),"JPEG",6,6,imgW,sh*imgW/c.width);
+        y+=sh;pgIdx++;
+      }
+    }
+    pdf.save(safeName(curRec.ref)+"_Spec.pdf");
+    toast("PDF exported");
+  }catch(x){toast("Export failed: "+x.message)}
+  finally{btn.disabled=false}
+};
+
+$("#vr").onclick=async()=>{
+  const btn=$("#vr");btn.disabled=true;toast("Preparing print sheet...");
+  try{
+    const pm=$("#printMount");pm.innerHTML=await buildSingleExportHtml(curRec,sel);
+    const allImgs=[...pm.querySelectorAll("img")];
+    await Promise.all(allImgs.map(im=>im.complete?Promise.resolve():new Promise(res=>{im.onload=res;im.onerror=res})));
+    window.print();
+  }finally{btn.disabled=false}
+};
+
+// Multi-card Catalog Export (JPG, Multi-page PDF, Print)
+async function buildCatalogPageHtml(rows,pgNum,pgTot,resolveImages=true){
+  const items=[];
+  for(const r of rows){
+    const im=imgs(r)[0];
+    const dataUrl=(im&&resolveImages)?await fetchImageDataUrl(im.id,500):null;
+    items.push({r,im,dataUrl});
+  }
+  return `<div class="exp-sheet" style="width:794px;padding:24px 28px">
+    <div class="exp-hd">
+      <div class="exp-brand">
+        <div class="exp-logo">AK</div>
+        <div>
+          <div class="exp-co">ALIM KNIT (BD) LTD.</div>
+          <div class="exp-addr">Nayapara, Kashimpur, Gazipur, Bangladesh &bull; Textile R&amp;D Division</div>
+        </div>
+      </div>
+      <div class="exp-doc">
+        <div class="exp-doc-type">Fabric Development Catalog</div>
+        <div class="exp-doc-meta">${new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})} &bull; ${items.length} Developments</div>
+      </div>
+    </div>
+    <div class="exp-cat-grid">
+      ${items.map(({r,im,dataUrl})=>`<div class="exp-cat-card">
+        <div class="row sp" style="margin-bottom:4px">
+          <b style="font-size:13.5px">${e(r.ref)}</b>
+          ${badge(r.devStatus)}
+        </div>
+        <div style="font-size:10.5px;color:#64748b">${e(r.category||"General")}</div>
+        ${dataUrl?`<img src="${dataUrl}" alt="">`:(im&&!resolveImages?`<img src="${iu(im.id,500)}" referrerpolicy="no-referrer" alt="">`:`<div class="exp-cat-noimg">No Swatch Preview</div>`)}
+        <table>
+          <tr><td>Fabrication</td><td>${e(r.fabrication||"—")}</td></tr>
+          <tr><td>Composition</td><td>${e(r.composition||"—")}</td></tr>
+          <tr><td>GSM / Gauge</td><td>${e(r.gsm||"—")} / ${e(r.gauge||"—")}</td></tr>
+          <tr><td>Shrinkage</td><td>${e(fmtShrink(r))}</td></tr>
+        </table>
+      </div>`).join("")}
+    </div>
+    <div class="exp-ft">
+      <span>ALIM KNIT (BD) LTD. &mdash; Fabric Development Catalog</span>
+      <span>Page ${pgNum} of ${pgTot}</span>
+    </div>
+  </div>`;
+}
+
+$("#jpg").onclick=async()=>{
+  const rows=filtered().slice(page*PER,page*PER+6);
+  if(!rows.length){toast("No fabrics to export.");return}
+  const btn=$("#jpg");btn.disabled=true;toast("Generating Catalog JPG...");
+  try{
+    const c=await captureStage(await buildCatalogPageHtml(rows,1,1,true),794);
+    const a=document.createElement("a");a.href=c.toDataURL("image/jpeg",.95);a.download="AK_Fabric_Catalog.jpg";a.click();
+    toast("Catalog JPG exported");
+  }catch(x){toast("Export failed: "+x.message)}
+  finally{btn.disabled=false}
+};
+
+$("#pdf").onclick=async()=>{
+  let rows=filtered();
+  if(!rows.length){toast("No fabrics to export.");return}
+  if(rows.length>60){
+    const exportPageOnly=confirm(`There are ${rows.length} filtered fabrics (${Math.ceil(rows.length/6)} PDF pages).\n\nClick OK to export ONLY the current page (${Math.min(PER,rows.length-page*PER)} cards) for a fast PDF, or Cancel to apply a filter first.`);
+    if(!exportPageOnly)return;
+    rows=rows.slice(page*PER,page*PER+PER);
+  }
+  const btn=$("#pdf");btn.disabled=true;
+  const CHUNK=6,totPg=Math.ceil(rows.length/CHUNK);
+  toast(`Generating ${totPg}-page Catalog PDF...`);
+  try{
+    const pdf=new window.jspdf.jsPDF("p","mm","a4");
+    const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
+    for(let p=0;p<totPg;p++){
+      const slice=rows.slice(p*CHUNK,(p+1)*CHUNK);
+      const c=await captureStage(await buildCatalogPageHtml(slice,p+1,totPg,true),794);
+      if(p>0)pdf.addPage();
+      const w=pw-10,h=Math.min(c.height*w/c.width,ph-10);
+      pdf.addImage(c.toDataURL("image/jpeg",.86),"JPEG",5,5,w,h);
+    }
+    pdf.save("AK_Fabric_Catalog.pdf");
+    toast("Catalog PDF exported");
+  }catch(x){toast("Export failed: "+x.message)}
+  finally{btn.disabled=false}
+};
+
+$("#prn").onclick=async()=>{
+  const rows=filtered();
+  if(!rows.length){toast("No fabrics to print.");return}
+  const btn=$("#prn");btn.disabled=true;toast("Preparing catalog print...");
+  try{
+    const pm=$("#printMount");pm.innerHTML=await buildCatalogPageHtml(rows,1,1,false);
+    const allImgs=[...pm.querySelectorAll("img")];
+    await Promise.all(allImgs.map(im=>im.complete?Promise.resolve():new Promise(res=>{im.onload=res;im.onerror=res})));
+    window.print();
+  }finally{btn.disabled=false}
+};
+</script>
+</body>
+</html>
