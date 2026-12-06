@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Alim Knit R&amp;D">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <title>ALIM KNIT (BD) LTD. — Fabric Development Catalog</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -10,46 +17,53 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style id="printPageRule">@page{size:A4 portrait;margin:8mm}</style>
 <style>
 :root{
-  --bg:#f3f5f8;
+  --bg:#f8fafc;
   --surface:#ffffff;
-  --surface-2:#f8fafc;
+  --surface-2:#f1f5f9;
   --ink:#0f172a;
   --ink-2:#334155;
   --mute:#64748b;
   --line:#e2e8f0;
   --line-strong:#cbd5e1;
   --brand:#0f172a;
-  --accent:#059669;
-  --accent-hover:#047857;
-  --accent-soft:#ecfdf5;
-  --accent-ink:#047857;
-  --ok:#047857;
-  --ok-bg:#d1fae5;
-  --warn:#92400e;
-  --warn-bg:#fef3c7;
-  --info:#0369a1;
-  --info-bg:#e0f2fe;
+  --accent:#0d9488;
+  --accent-hover:#0f766e;
+  --accent-soft:#f0fdfa;
+  --accent-ink:#0f766e;
+  --ok:#059669;
+  --ok-bg:#ecfdf5;
+  --warn:#b45309;
+  --warn-bg:#fffbeb;
+  --info:#0284c7;
+  --info-bg:#f0f9ff;
   --bad:#be123c;
-  --shadow-sm:0 1px 2px rgba(15,23,42,.05);
-  --shadow-md:0 6px 20px rgba(15,23,42,.07);
-  --shadow-lg:0 20px 45px -15px rgba(15,23,42,.18),0 4px 12px -2px rgba(15,23,42,.05);
-  --radius:16px;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.04);
+  --shadow-md:0 6px 20px rgba(15,23,42,.06);
+  --shadow-lg:0 22px 45px -15px rgba(15,23,42,.16),0 4px 12px -2px rgba(15,23,42,.04);
+  --radius:14px;
+  --ease:cubic-bezier(.16,1,.3,1);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Inter","Noto Sans Bengali",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font:14px/1.55 "Inter","Noto Sans Bengali",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden;max-width:100vw}
 h1,h2,h3,h4,.brand-title{font-family:"Inter","Noto Sans Bengali",system-ui,sans-serif}
 .num,.mono{font-family:"JetBrains Mono","Inter",monospace;font-variant-numeric:tabular-nums}
+@keyframes dlgIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+dialog[open]{animation:dlgIn .2s var(--ease)}
+.filter-active{border-color:var(--accent)!important;background:var(--accent-soft)!important;color:var(--accent-ink)!important}
 
 /* Buttons & Inputs */
 button.b{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  padding:8px 13px;border:1px solid var(--line-strong);border-radius:12px;
+  padding:8px 13px;border:1px solid var(--line-strong);border-radius:11px;
   background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:600;
-  cursor:pointer;transition:all .15s ease;white-space:nowrap;box-shadow:var(--shadow-sm);
+  cursor:pointer;transition:all .18s var(--ease);white-space:nowrap;box-shadow:var(--shadow-sm);
 }
 button.b:hover{background:var(--surface-2);border-color:#94a3b8;transform:translateY(-1px)}
 button.b:active{transform:scale(.97)}
@@ -61,47 +75,59 @@ button.b.accent{background:var(--accent);border-color:var(--accent);color:#fff}
 button.b.accent:hover{background:var(--accent-hover)}
 button.b.ghost{border-color:transparent;background:transparent;box-shadow:none;color:var(--ink-2)}
 button.b.ghost:hover{background:var(--surface-2);color:var(--ink)}
-button.b.sm{padding:6px 11px;font-size:12px;border-radius:10px}
-button.b.icon{padding:7px;width:36px;height:36px}
+button.b.sm{padding:6px 11px;font-size:12px;border-radius:9px}
+button.b.icon{padding:7px;width:34px;height:34px}
 
 input,select{
-  padding:9px 12px;border:1px solid var(--line-strong);border-radius:12px;
+  padding:8.5px 11px;border:1px solid var(--line-strong);border-radius:11px;
   font:inherit;font-size:13.5px;color:var(--ink);background:var(--surface);
   min-width:0;transition:border-color .15s,box-shadow .15s;
 }
-input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(5,150,105,.14)}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(13,148,136,.14)}
 
 /* Layout */
 .wrap{max-width:1280px;margin:0 auto;padding:16px 20px 36px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .sp{justify-content:space-between}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow-sm)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:14px;box-shadow:var(--shadow-sm);animation:fadeIn .22s var(--ease)}
 
-/* Top Header */
+/* Top Header (Ultra-slim Icon-first Header) */
 .topbar{
   position:sticky;top:0;z-index:30;
   background:rgba(255,255,255,.94);backdrop-filter:blur(12px);
-  border-bottom:1px solid var(--line);padding:11px 20px;
+  border-bottom:1px solid var(--line);padding:7px 16px;
+  transition:padding .22s var(--ease),box-shadow .22s var(--ease);
 }
-.topbar-inner{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:11px;min-width:0}
+body.is-scrolled .topbar{padding:5px 14px;box-shadow:var(--shadow-md)}
+.topbar-inner{max-width:1280px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
 .logo{
-  width:40px;height:40px;border-radius:12px;
+  width:32px;height:32px;border-radius:9px;
   background:var(--brand);color:#fff;
   display:inline-flex;align-items:center;justify-content:center;
-  font-weight:800;font-size:15px;letter-spacing:-.5px;flex-shrink:0;
-  box-shadow:var(--shadow-sm);
+  font-weight:800;font-size:12.5px;letter-spacing:-.5px;flex-shrink:0;
 }
-.brand-title{font-size:16px;font-weight:800;letter-spacing:-.02em;color:var(--ink);line-height:1.2}
-.brand-sub{font-size:12px;color:var(--mute);margin-top:1px}
+.brand-title{font-size:14.5px;font-weight:800;letter-spacing:-.02em;color:var(--ink);line-height:1.15;white-space:nowrap}
 .portal-pill{
   display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:99px;
-  font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent-ink);border:1px solid #a7f3d0;
+  font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent-ink);border:1px solid #99f6e4;
 }
 .staff-badge{
-  font-size:12px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);
-  border:1px solid #a7f3d0;padding:5px 11px;border-radius:99px;display:inline-flex;align-items:center;gap:6px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-size:11.5px;font-weight:600;color:var(--accent-ink);background:var(--accent-soft);
+  border:1px solid #99f6e4;padding:4px 9px;border-radius:99px;display:inline-flex;align-items:center;gap:5px;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
+.notif-wrap{position:relative}
+.notif-badge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:99px;background:var(--bad);color:#fff;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;border:2px solid #fff}
+.notif-pop{
+  position:absolute;right:0;top:42px;width:min(90vw,310px);background:#fff;
+  border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);
+  padding:10px 12px;z-index:60;animation:dlgIn .16s var(--ease);
+}
+.notif-pop h4{margin:0 0 8px;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);display:flex;justify-content:space-between;align-items:center}
+.notif-item{padding:7px 8px;border-radius:9px;background:var(--surface-2);margin-bottom:6px;font-size:12px;line-height:1.4}
+.notif-item:last-child{margin-bottom:0}
+.notif-item b{color:var(--ink);display:block}
+.notif-item span{color:var(--mute);font-size:11px}
 
 /* KPI Strip */
 .stg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
@@ -109,19 +135,20 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 .st{
   background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);
   padding:13px 15px;box-shadow:var(--shadow-sm);display:flex;align-items:center;justify-content:space-between;gap:10px;
+  transition:transform .18s var(--ease);
 }
+.st:hover{transform:translateY(-1px)}
 .st-lbl{font-size:11px;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
-.st-val{font-size:23px;font-weight:800;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}
-.st.s-em .st-lbl{color:#059669}.st.s-em .st-val{color:#047857}
+.st-val{font-size:22px;font-weight:800;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}
+.st.s-em .st-lbl{color:var(--accent)}.st.s-em .st-val{color:var(--accent-ink)}
 .st.s-sky .st-lbl{color:#0284c7}.st.s-sky .st-val{color:#0369a1}
 .st.s-amb .st-lbl{color:#d97706}.st.s-amb .st-val{color:#b45309}
-.st-ico{width:38px;height:38px;border-radius:11px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink-2);font-size:19px;flex-shrink:0}
+.st-ico{width:36px;height:36px;border-radius:10px;background:var(--surface-2);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--ink-2);font-size:18px;flex-shrink:0}
 
 /* Showroom Banner & Filter Grid */
 .showroom-hd{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-bottom:13px;border-bottom:1px solid var(--line)}
-.viewer-box{display:flex;align-items:center;gap:8px;background:var(--surface-2);padding:7px 11px;border-radius:12px;border:1px solid var(--line)}
+.viewer-box{display:flex;align-items:center;gap:8px;background:var(--surface-2);padding:7px 11px;border-radius:11px;border:1px solid var(--line)}
 .viewer-box label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);white-space:nowrap}
-.search-bar-row{display:flex;gap:8px;align-items:flex-end;margin-top:12px}
 .filter-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:10px;margin-top:12px}
 .fg-field label{display:block;font-size:11px;font-weight:600;color:var(--mute);margin-bottom:4px}
 .fg-field input,.fg-field select{width:100%}
@@ -141,25 +168,25 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 .dt-wrap input:not(.is-empty)+.dt-ph{display:none}
 .dt-clr{position:absolute;right:32px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:2px 5px;font-size:15px;line-height:1;display:none}
 .dt-wrap input:not(.is-empty)~.dt-clr{display:inline-flex}
-.mob-filter-toggle{display:none}
+.mob-quick-bar{display:none}
 .filter-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
 
 /* Catalog Grid */
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:16px}
 .it{
-  background:var(--surface);border:1px solid rgba(226,232,240,.95);border-radius:22px;
-  padding:16px;box-shadow:var(--shadow-sm);transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:16px;box-shadow:var(--shadow-sm);transition:transform .18s var(--ease),box-shadow .18s var(--ease),border-color .18s var(--ease);
   display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;
 }
 .it:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:#cbd5e1}
 .it-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .it-kicker{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
-.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:3px 11px;border-radius:99px;background:var(--info-bg);color:var(--info);white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--info-bg);color:var(--info);white-space:nowrap}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}
 .pill.wa{background:var(--warn-bg);color:var(--warn)}
-.it-code{margin:6px 0 0;font-size:20px;font-weight:800;color:var(--ink);letter-spacing:-.02em;line-height:1.2}
+.it-code{margin:6px 0 0;font-size:19px;font-weight:800;color:var(--ink);letter-spacing:-.02em;line-height:1.2}
 .it-sub{font-size:12px;color:var(--mute);margin:3px 0 0}
-.it-media{position:relative;margin-top:12px;border-radius:15px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:#f1f5f9}
+.it-media{position:relative;margin-top:12px;border-radius:13px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/10;background:#f8fafc}
 .it-media img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s ease}
 .it:hover .it-media img{transform:scale(1.03)}
 .it-media svg{width:100%;height:100%;display:block}
@@ -172,11 +199,11 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 .it-foot{margin-top:12px;padding-top:10px;border-top:1px solid #f1f5f9;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .it-access{font-size:11px;font-weight:600;color:var(--mute)}
 .it-open{font-size:12px;font-weight:700;color:var(--accent-ink);display:inline-flex;align-items:center;gap:4px}
-.empty-state{grid-column:1/-1;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:48px 16px;text-align:center;color:var(--mute)}
+.empty-state{grid-column:1/-1;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:48px 16px;text-align:center;color:var(--mute)}
 
 /* Login */
-.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top right,#e0f2fe 0%,#f3f5f8 45%,#ecfdf5 100%)}
-.login-card{width:min(94vw,400px);background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:var(--shadow-lg)}
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top right,#ccfbf1 0%,#f8fafc 45%,#e0f2fe 100%)}
+.login-card{width:min(94vw,400px);background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:28px;box-shadow:var(--shadow-lg)}
 .login-card h2{margin:14px 0 4px;font-size:21px;font-weight:800}
 .login-card p.sub{margin:0 0 20px;color:var(--mute);font-size:13px}
 .field{margin-bottom:14px}
@@ -186,49 +213,47 @@ input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 
 .pw-toggle{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--mute);cursor:pointer;padding:4px;font-size:17px}
 
 /* Reference Spec Card Modal */
-dialog{border:0;border-radius:24px;padding:0;background:transparent;max-height:94vh;width:min(96vw,600px);overflow:visible}
-dialog::backdrop{background:rgba(15,23,42,.66);backdrop-filter:blur(4px)}
+dialog{border:0;border-radius:22px;padding:0;background:transparent;max-height:94vh;width:min(96vw,620px);overflow:visible}
+dialog::backdrop{background:rgba(15,23,42,.62);backdrop-filter:blur(4px)}
 .dlg-shell{display:flex;flex-direction:column;max-height:93vh}
 .dlg-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;padding:0 4px}
 .dlg-bar-title{font-size:12.5px;font-weight:700;color:#fff}
-.dlg-scroll{overflow-y:auto;max-height:calc(93vh - 48px);border-radius:26px;-webkit-overflow-scrolling:touch}
+.dlg-scroll{overflow-y:auto;max-height:calc(93vh - 48px);border-radius:22px;-webkit-overflow-scrolling:touch}
 
-/* Sleek Reference Card (Matches Uploaded Screenshot + Export) */
-.ref-card{background:#fff;border-radius:26px;padding:24px 26px;box-shadow:var(--shadow-lg);border:1px solid #f1f5f9;color:var(--ink)}
+.ref-card{background:#fff;border-radius:22px;padding:22px 24px;box-shadow:var(--shadow-lg);border:1px solid #f1f5f9;color:var(--ink)}
 .ref-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.ref-kicker{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#1e293b}
-.ref-code{margin:8px 0 0;font-size:28px;font-weight:800;color:var(--ink);letter-spacing:-.02em;line-height:1.15}
-.ref-sub{margin:3px 0 0;font-size:13px;color:var(--mute)}
-.ref-visual{margin-top:16px;position:relative;border-radius:16px;overflow:hidden;border:1px solid rgba(226,232,240,.9);background:#f1f5f9;aspect-ratio:16/10;cursor:zoom-in}
+.ref-kicker{font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:#334155}
+.ref-code{margin:6px 0 0;font-size:26px;font-weight:800;color:var(--ink);letter-spacing:-.02em;line-height:1.15}
+.ref-sub{margin:3px 0 0;font-size:12.5px;color:var(--mute)}
+.ref-visual{margin-top:14px;position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#f8fafc;aspect-ratio:16/10;cursor:zoom-in}
 .ref-visual img,.ref-visual svg{width:100%;height:100%;object-fit:cover;display:block}
-.ref-wm{position:absolute;left:12px;bottom:12px;background:rgba(15,23,42,.78);color:#fff;font-size:12px;font-weight:600;padding:4px 12px;border-radius:99px;letter-spacing:.2px}
-.ref-fs-hint{position:absolute;top:12px;right:12px;background:rgba(15,23,42,.7);color:#fff;font-size:11px;font-weight:600;padding:4px 10px;border-radius:99px;display:inline-flex;align-items:center;gap:4px}
-.th{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px;margin-top:10px}
-.th img{width:100%;height:54px;object-fit:cover;border-radius:10px;border:2px solid transparent;cursor:pointer;transition:all .15s}
-.th img.sel{border-color:var(--accent);box-shadow:0 0 0 2px rgba(5,150,105,.22)}
-.ref-sec-h{margin:22px 0 10px;font-size:16px;font-weight:800;color:var(--ink)}
-.ref-tbl-head{display:grid;grid-template-columns:46% 54%;padding-bottom:9px;border-bottom:1px solid var(--line);font-size:12.5px;font-weight:700;color:#1e293b}
-.ref-tbl-rows .ref-row{display:grid;grid-template-columns:46% 54%;gap:8px;padding:10px 0;border-bottom:1px solid #f1f5f9;font-size:13.5px}
+.ref-wm{position:absolute;left:10px;bottom:10px;background:rgba(15,23,42,.78);color:#fff;font-size:11.5px;font-weight:600;padding:3px 11px;border-radius:99px;letter-spacing:.2px}
+.ref-fs-hint{position:absolute;top:10px;right:10px;background:rgba(15,23,42,.7);color:#fff;font-size:11px;font-weight:600;padding:4px 9px;border-radius:99px;display:inline-flex;align-items:center;gap:4px}
+.ref-dl-pill{position:absolute;right:10px;bottom:10px;background:rgba(255,255,255,.94);color:var(--ink);border:1px solid var(--line-strong);font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 2px 8px rgba(15,23,42,.12);transition:all .15s}
+.ref-dl-pill:hover{background:#fff;transform:translateY(-1px)}
+.ref-sec-h{margin:18px 0 8px;font-size:15px;font-weight:800;color:var(--ink)}
+.ref-tbl-head{display:grid;grid-template-columns:44% 56%;padding-bottom:7px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:#334155}
+.ref-tbl-rows .ref-row{display:grid;grid-template-columns:44% 56%;gap:8px;padding:8px 0;border-bottom:1px solid #f1f5f9;font-size:13px}
 .ref-tbl-rows .ref-row:last-child{border-bottom:0}
-.ref-tbl-rows .ref-k{color:#475569;font-weight:500}
+.ref-tbl-rows .ref-k{color:#64748b;font-weight:500}
 .ref-tbl-rows .ref-v{color:var(--ink);font-weight:600;word-break:break-word}
 
-/* Attached Documents Preview Card (Screenshot Style) */
-.ref-docs-wrap{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+/* Bottom Attached Documents */
+.ref-docs-wrap{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
 .ref-docs-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-.ref-docs-hd h4{margin:0;font-size:16px;font-weight:800;color:var(--ink)}
+.ref-docs-hd h4{margin:0;font-size:15px;font-weight:800;color:var(--ink)}
 .ref-docs-brand{font-size:11px;font-weight:600;color:#94a3b8;letter-spacing:.03em;text-transform:uppercase}
-.ref-doc-card{background:#f8fafc;border:1px solid #e2e8f0;border-radius:14px;padding:10px 12px;margin-bottom:10px;cursor:pointer;transition:border-color .15s,background .15s;break-inside:avoid}
+.ref-doc-card{background:#f8fafc;border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin-bottom:10px;cursor:pointer;transition:border-color .15s,background .15s}
 .ref-doc-card:hover{background:#f1f5f9;border-color:#cbd5e1}
 .ref-doc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .ref-doc-left{display:flex;align-items:center;gap:7px;min-width:0}
 .ref-doc-name{font-size:12.5px;font-weight:600;color:#1e293b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ref-doc-acts{display:flex;align-items:center;gap:10px;flex-shrink:0}
-.ref-doc-dl{border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:700;color:#0284c7;cursor:pointer;text-decoration:none}
+.ref-doc-dl{border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:700;color:var(--info);cursor:pointer;text-decoration:none}
 .ref-doc-dl:hover{text-decoration:underline}
-.ref-doc-preview{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:10px;padding:8px;text-align:center;overflow:hidden}
-.ref-doc-preview img{max-width:100%;max-height:330px;width:auto;height:auto;object-fit:contain;display:block;margin:0 auto;border-radius:6px}
-.ref-ft{margin-top:18px;padding-top:12px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#94a3b8;flex-wrap:wrap}
+.ref-doc-preview{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px;text-align:center;overflow:hidden}
+.ref-doc-preview img,.ref-doc-preview canvas{max-width:100%;max-height:360px;width:auto;height:auto;object-fit:contain;display:block;margin:0 auto;border-radius:6px}
+.ref-ft{margin-top:16px;padding-top:10px;border-top:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:#94a3b8;flex-wrap:wrap}
 
 /* Full-Screen Lightbox */
 dialog.lightbox{position:fixed;inset:0;width:100vw;height:100vh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:rgba(2,6,23,.95);display:none;flex-direction:column;color:#fff}
@@ -236,13 +261,14 @@ dialog.lightbox[open]{display:flex}
 dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
 .lb-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid #1e293b;color:#fff}
 .lb-stage{flex:1;overflow:auto;padding:18px;display:flex;align-items:flex-start;justify-content:center}
-.lb-content{max-width:1000px;width:100%;margin:auto;display:flex;align-items:center;justify-content:center;transition:transform .2s ease}
-.lb-content.zoomed{transform:scale(1.28)}
-.lb-content img{max-height:82vh;max-width:100%;border-radius:14px;border:1px solid #334155;box-shadow:0 25px 50px rgba(0,0,0,.5);object-fit:contain}
+.lb-content{max-width:1000px;width:100%;margin:auto;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;transition:width .2s ease}
+.lb-content.zoomed{max-width:none;width:140%}
+.lb-content img,.lb-content canvas{max-height:82vh;max-width:100%;border-radius:12px;border:1px solid #334155;box-shadow:0 25px 50px rgba(0,0,0,.5);object-fit:contain;background:#fff}
+.lb-content.zoomed img,.lb-content.zoomed canvas{max-height:none}
 
 #toast{position:fixed;right:16px;bottom:16px;max-width:min(92vw,420px);background:#0f172a;color:#fff;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:600;display:none;z-index:9999;box-shadow:var(--shadow-lg);border:1px solid rgba(255,255,255,.12)}
 
-/* Export & Print Engine */
+/* Export & Print Engine (Page 1 = Swatch + Data, Page 2+ = A4 Auto-Ratio Docs) */
 #exportStage{position:fixed;left:-20000px;top:0;z-index:-1;background:#fff}
 #printMount{display:none}
 @media print{
@@ -255,52 +281,69 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
   .print-page:last-child{page-break-after:auto;break-after:auto}
 }
 
-.exp-single-wrap{background:#ffffff;padding:18px 22px;color:var(--ink);font-family:"Inter","Noto Sans Bengali",system-ui,sans-serif;box-sizing:border-box}
-.exp-single-card{background:#fff;border:1px solid #e2e8f0;border-radius:26px;padding:24px 26px}
-.exp-mini-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid #e2e8f0}
+.exp-a4-page{background:#ffffff;color:var(--ink);font-family:"Inter","Noto Sans Bengali",system-ui,sans-serif;box-sizing:border-box;display:flex;flex-direction:column}
+.exp-single-card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:20px 24px;flex:1;display:flex;flex-direction:column}
+.exp-mini-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;margin-bottom:12px;border-bottom:1px solid #e2e8f0}
 .exp-mini-brand{display:flex;align-items:center;gap:9px}
-.exp-logo{width:32px;height:32px;border-radius:9px;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
-.exp-co{font-size:13.5px;font-weight:800;color:#0f172a;line-height:1.2}
-.exp-addr{font-size:10.5px;color:#64748b}
+.exp-logo{width:28px;height:28px;border-radius:7px;background:#0f172a;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px}
+.exp-co{font-size:12.5px;font-weight:800;color:#0f172a;line-height:1.2}
+.exp-addr{font-size:10px;color:#64748b}
 .exp-doc-right{text-align:right}
-.exp-doc-lbl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#059669}
-.exp-doc-dt{font-size:10.5px;color:#64748b;margin-top:1px}
+.exp-doc-lbl{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--accent)}
+.exp-doc-dt{font-size:10px;color:#64748b;margin-top:1px}
+.exp-doc-a4-box{flex:1;display:flex;align-items:center;justify-content:center;background:#fafbfc;border:1px solid #e2e8f0;border-radius:12px;padding:12px;overflow:hidden;min-height:860px}
+.exp-doc-a4-box img{max-width:100%;max-height:850px;width:auto;height:auto;object-fit:contain;display:block;border-radius:6px}
 .exp-sheet{background:#fff;color:#0f172a;font-family:"Inter","Noto Sans Bengali",system-ui,sans-serif;box-sizing:border-box}
 .exp-cat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:14px}
-.exp-cat-card{border:1px solid #cbd5e1;border-radius:18px;padding:14px;background:#fff;break-inside:avoid}
-.exp-cat-media{position:relative;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0;height:142px;margin:8px 0;background:#f8fafc}
+.exp-cat-card{border:1px solid #cbd5e1;border-radius:16px;padding:14px;background:#fff;break-inside:avoid}
+.exp-cat-media{position:relative;border-radius:11px;overflow:hidden;border:1px solid #e2e8f0;height:142px;margin:8px 0;background:#f8fafc}
 .exp-cat-media img{width:100%;height:100%;object-fit:cover;display:block}
 .exp-cat-wm{position:absolute;left:8px;bottom:8px;background:rgba(15,23,42,.75);color:#fff;font-size:9.5px;font-weight:600;padding:2px 8px;border-radius:99px}
 .exp-cat-card table{width:100%;border-collapse:collapse;font-size:11px}
 .exp-cat-card td{padding:4px 0;border-top:1px solid #f1f5f9}
 .exp-cat-card td:first-child{color:#64748b}
 .exp-cat-card td:last-child{text-align:right;font-weight:600;color:#0f172a}
-.exp-ft{display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;margin-top:14px;padding-top:8px;font-size:10.5px;color:#64748b}
+.exp-ft{display:flex;justify-content:space-between;border-top:1px solid #e2e8f0;margin-top:auto;padding-top:8px;font-size:10px;color:#64748b}
 
-/* ==================== MOBILE-FIRST ENHANCEMENTS ==================== */
+/* ==================== MOBILE-FIRST & SCROLL COMPACT MODE ==================== */
 @media(max-width:1020px){
   .filter-grid{grid-template-columns:1fr 1fr}
   .filter-grid .fg-span-full{grid-column:1/-1}
 }
 @media(max-width:640px){
-  .wrap{padding:12px 12px 28px}
-  .topbar{padding:10px 12px}
-  .brand-title{font-size:14.5px}
-  .brand-sub{font-size:11px}
-  .staff-badge{max-width:140px;font-size:11px;padding:4px 9px}
-  .stg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
-  .st{padding:11px 12px;border-radius:14px}
-  .st-val{font-size:19px}
-  .st-ico{width:32px;height:32px;font-size:16px}
-  .card{padding:13px 13px;border-radius:16px}
+  .wrap{padding:10px 10px 26px}
+  .topbar{padding:6px 10px}
+  .topbar .brand-title{font-size:13px}
+  .topbar button.b.icon{width:31px;height:31px;padding:5px}
+  .notif-pop{position:fixed;left:12px;right:12px;top:48px;width:calc(100vw - 24px);max-width:calc(100vw - 24px);z-index:80}
+  .staff-badge{max-width:100px;font-size:10.5px;padding:3px 7px}
+
+  /* Compact Shrunk Header on Scroll */
+  body.is-scrolled .topbar{padding:5px 10px}
+  body.is-scrolled .topbar .logo{width:28px;height:28px;font-size:11px;border-radius:8px}
+  body.is-scrolled .topbar .brand-sub{display:none}
+  body.is-scrolled .topbar .portal-pill{display:none}
+  body.is-scrolled .topbar .brand-title{font-size:13px}
+  body.is-scrolled .topbar button.b{min-height:30px;padding:4px 8px;font-size:11.5px}
+
+  .stg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+  .st{padding:9px 11px;border-radius:12px}
+  .st-lbl{font-size:10px}
+  .st-val{font-size:17px}
+  .st-ico{width:30px;height:30px;font-size:15px}
+  .card{padding:11px 12px;border-radius:14px;margin-bottom:10px}
   .viewer-box{width:100%;justify-content:space-between}
   .viewer-box select{flex:1;min-width:0}
-  input,select{font-size:16px;min-height:42px}
-  .dt-ph{font-size:15px}
-  button.b{min-height:40px}
-  button.b.sm{min-height:36px}
-  .mob-filter-toggle{display:inline-flex;width:100%;justify-content:space-between;margin-top:10px}
-  .filter-grid.mob-collapsed{display:none}
+  input,select{font-size:16px;min-height:40px}
+  .dt-ph{font-size:14.5px}
+  button.b{min-height:38px}
+  button.b.sm{min-height:34px}
+
+  /* Compact Quick Toggle Bar on Mobile */
+  .mob-quick-bar{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+  .mob-quick-bar button.b{flex:1;min-height:38px;font-size:12px}
+  .mob-panel-hidden{display:none!important}
+
   .filter-grid{grid-template-columns:1fr 1fr;gap:8px}
   .filter-grid .fg-span-full{grid-column:1/-1}
   .filter-actions{flex-direction:column;align-items:stretch}
@@ -308,20 +351,20 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
   .export-btn-row{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
   .export-btn-row button.b{width:100%;padding:8px 6px;font-size:12px}
   #grid{grid-template-columns:1fr;gap:12px}
-  .it{border-radius:18px;padding:14px}
+  .it{border-radius:16px;padding:14px}
   .it-code{font-size:18px}
   dialog{width:98vw;max-width:98vw;max-height:96vh}
   .dlg-shell{max-height:95vh}
-  .dlg-scroll{max-height:calc(95vh - 52px);border-radius:20px}
+  .dlg-scroll{max-height:calc(95vh - 52px);border-radius:18px}
   .dlg-bar{padding:0 2px;gap:6px}
   .dlg-bar-title{display:none}
   .dlg-bar .row{width:100%;justify-content:space-between}
   .dlg-bar .row button.b{flex:1;padding:7px 8px}
   .dlg-bar .row button.b.icon{flex:0 0 38px}
-  .ref-card{padding:18px 15px;border-radius:20px}
-  .ref-code{font-size:23px}
+  .ref-card{padding:16px 14px;border-radius:18px}
+  .ref-code{font-size:22px}
   .ref-tbl-head,.ref-tbl-rows .ref-row{grid-template-columns:44% 56%;font-size:12.5px}
-  .ref-doc-preview img{max-height:240px}
+  .ref-doc-preview img,.ref-doc-preview canvas{max-height:240px}
 }
 </style>
 </head>
@@ -359,17 +402,27 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
     <div class="topbar-inner">
       <div class="brand">
         <span class="logo">AK</span>
-        <div>
-          <div class="row" style="gap:6px">
-            <span class="brand-title">ALIM KNIT (BD) LTD.</span>
-            <span class="portal-pill">R&amp;D Catalog</span>
-          </div>
-          <div class="brand-sub">Textile R&amp;D Database</div>
-        </div>
+        <span class="brand-title">ALIM KNIT</span>
       </div>
-      <div class="row">
+      <div class="row" style="gap:6px;flex-wrap:nowrap">
+        <button type="button" class="b icon" id="topSearchBtn" title="Search &amp; Filters" aria-label="Search"><i class="ti ti-search"></i></button>
+        <div class="notif-wrap">
+          <button type="button" class="b icon" id="notifBtn" title="Updates &amp; Notifications" aria-label="Notifications"><i class="ti ti-bell"></i></button>
+          <span class="notif-badge" id="notifBadge" hidden>0</span>
+          <div class="notif-pop" id="notifPop" hidden>
+            <h4>
+              <span>Updates</span>
+              <span class="row" style="gap:4px">
+                <button type="button" class="b ghost sm" id="notifClearAll" style="padding:2px 7px;font-size:11px;min-height:auto;color:var(--bad)">Clear All</button>
+                <button type="button" class="b ghost sm" id="notifClear" style="padding:2px 6px;font-size:11px;min-height:auto">Close</button>
+              </span>
+            </h4>
+            <div id="notifList"></div>
+          </div>
+        </div>
+        <button type="button" class="b icon" id="installBtn" title="Install App on Device" aria-label="Install App" hidden><i class="ti ti-device-mobile-down"></i></button>
         <span class="staff-badge" id="staffName"><i class="ti ti-user-check"></i>Staff</span>
-        <button class="b sm" id="out"><i class="ti ti-logout"></i>Logout</button>
+        <button class="b icon" id="out" title="Logout" aria-label="Logout"><i class="ti ti-logout"></i></button>
       </div>
     </div>
   </header>
@@ -382,12 +435,17 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
       <div class="st s-amb"><div><div class="st-lbl">Showing</div><div class="st-val num" id="sShow">0</div></div><div class="st-ico"><i class="ti ti-filter"></i></div></div>
     </div>
 
-    <div class="card noprint">
+    <!-- Mobile Quick Bar -->
+    <div class="mob-quick-bar noprint">
+      <button type="button" class="b" id="mobSearchToggle"><i class="ti ti-search"></i>Search, Filters &amp; Export <span id="mobFilterCount"></span></button>
+    </div>
+
+    <div class="card noprint mob-panel-hidden" id="showroomCard">
       <div class="showroom-hd">
         <div>
           <span class="portal-pill" style="margin-bottom:5px">BUYER &amp; STAFF SHOWROOM</span>
-          <h2 style="margin:0;font-size:19px;font-weight:800">Fabric Development Catalog</h2>
-          <p id="buyerSubtitle" style="margin:2px 0 0;font-size:12.5px;color:var(--mute)">Viewing authorized fabric developments from ALIM KNIT (BD) LTD.</p>
+          <h2 style="margin:0;font-size:18px;font-weight:800">Fabric Development Catalog</h2>
+          <p id="buyerSubtitle" style="margin:2px 0 0;font-size:12px;color:var(--mute)">Viewing authorized fabric developments from ALIM KNIT (BD) LTD.</p>
         </div>
         <div class="viewer-box" id="viewerBox">
           <label for="activeBuyerSelect">Viewing As:</label>
@@ -398,17 +456,12 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
         </div>
       </div>
 
-      <button type="button" class="b sm mob-filter-toggle" id="mobFilterBtn">
-        <span><i class="ti ti-adjustments-horizontal"></i> Search &amp; Filters <span id="mobFilterCount"></span></span>
-        <i class="ti ti-chevron-down" id="mobFilterChev"></i>
-      </button>
-
-      <div class="filter-grid mob-collapsed" id="filterPanel">
+      <div class="filter-grid" id="filterPanel">
         <div class="fg-field fg-span-full">
           <label for="q">Search (Code, Style, Batch, Composition, Yarn)</label>
           <div class="search-box">
             <i class="ti ti-search"></i>
-            <input id="q" placeholder="Search OD-2026, Style, Batch, 30/1...">
+            <input id="q" placeholder="Search OD-2026, Style, Batch, 30/1... (Press /)">
             <button type="button" class="search-clear" id="qClr" aria-label="Clear search"><i class="ti ti-x"></i></button>
           </div>
         </div>
@@ -506,6 +559,10 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,doc,getDocs,addDoc,updateDoc,getDoc,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
+if(window.pdfjsLib){
+  pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+
 const cfg={apiKey:"AIzaSyBmTUyAU6G3OADmoBkFLwDg7wXJHIW-SNs",authDomain:"alim-knit-bd-ltd.firebaseapp.com",projectId:"alim-knit-bd-ltd",storageBucket:"alim-knit-bd-ltd.firebasestorage.app",messagingSenderId:"697316766719",appId:"1:697316766719:web:d2fb434b6cab388e89edca"};
 const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
 
@@ -518,6 +575,7 @@ let all=[],page=0,started=false,sid=null,hb=null,uname="",assignedBuyer="",lastM
 let masterConfig={fabricTypes:[],statuses:[],buyers:[],customFields:[]};
 const PER=24;
 const imgCache=new Map();
+const pdfPagesCache=new Map();
 
 function fmtShrink(r){
   const p=[r.l,r.w,r.sp].filter(x=>x!==undefined&&x!=="");
@@ -534,15 +592,21 @@ function parseIsoDate(raw){
     let y=dmy[3];if(y.length===2)y="20"+y;
     return `${y}-${m}-${d}`;
   }
+  if(/^\d{1,2}[\/\-][A-Za-z]{3}$/.test(s))return"";
   const dt=new Date(s);
-  if(!isNaN(dt.getTime()))return dt.toISOString().split("T")[0];
+  if(!isNaN(dt.getTime())){
+    const y=dt.getFullYear(),m=String(dt.getMonth()+1).padStart(2,"0"),d=String(dt.getDate()).padStart(2,"0");
+    return `${y}-${m}-${d}`;
+  }
   return"";
 }
 function formatDisplayDate(raw){
-  const iso=parseIsoDate(raw);
-  if(!iso)return raw||"Sample Record";
+  const s=String(raw||"").trim();
+  if(!s)return"";
+  const iso=parseIsoDate(s);
+  if(!iso)return s;
   const d=new Date(iso+"T00:00:00");
-  if(isNaN(d.getTime()))return raw;
+  if(isNaN(d.getTime()))return s;
   return d.toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
 }
 function statusClass(s){
@@ -553,11 +617,77 @@ function statusClass(s){
 }
 const badge=s=>s?`<span class="pill ${statusClass(s)}">${e(s)}</span>`:"";
 
+// Mobile Scroll Compact Header + Quick Panel Toggle
+window.addEventListener("scroll",()=>{
+  const y=window.scrollY;
+  if(y>44)document.body.classList.add("is-scrolled");
+  else if(y<18)document.body.classList.remove("is-scrolled");
+},{passive:true});
+
+$("#mobSearchToggle").onclick=()=>{
+  const sc=$("#showroomCard");
+  const isHidden=sc.classList.toggle("mob-panel-hidden");
+  if(!isHidden)$("#q")?.focus();
+};
+$("#topSearchBtn").onclick=()=>{
+  const sc=$("#showroomCard");
+  sc.classList.remove("mob-panel-hidden");
+  sc.scrollIntoView({behavior:"smooth",block:"nearest"});
+  setTimeout(()=>$("#q")?.focus(),120);
+};
+const NOTIF_SEEN_KEY="ak_user_notif_seen";
+const NOTIF_CLR_KEY="ak_user_notif_clr";
+function getNotifItems(){
+  const clearedAt=+(localStorage.getItem(NOTIF_CLR_KEY)||0);
+  const accessible=all.filter(canAccessRecord);
+  return [...accessible]
+    .filter(r=>(r.updatedAt||0)>clearedAt)
+    .sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))
+    .slice(0,6)
+    .map(r=>({
+      ts:r.updatedAt||0,
+      tag:r.devStatus||"Update",
+      t:`${r.ref} — New / Updated Spec`,
+      s:`${r.category||r.fabrication||"Fabric"} • ${new Date(r.updatedAt).toLocaleString("en-GB",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}`
+    }));
+}
+function renderNotifications(markSeen=false){
+  const items=getNotifItems();
+  if(markSeen){
+    const maxTs=Math.max(Date.now(),...items.map(i=>i.ts||0));
+    localStorage.setItem(NOTIF_SEEN_KEY,String(maxTs));
+  }
+  const seenAt=+(localStorage.getItem(NOTIF_SEEN_KEY)||0);
+  const unread=items.filter(i=>i.ts>seenAt).length;
+  $("#notifBadge").textContent=unread;
+  $("#notifBadge").hidden=unread<=0;
+  $("#notifList").innerHTML=items.length
+    ?items.map(it=>`<div class="notif-item" style="${it.ts>seenAt?"border-left:3px solid var(--accent);":""}"><b>${e(it.t)}</b><span>${e(it.tag)} &bull; ${e(it.s)}</span></div>`).join("")
+    :`<div style="text-align:center;color:var(--mute);font-size:12px;padding:14px 6px">No new updates.</div>`;
+}
+$("#notifBtn").onclick=ev=>{
+  ev.stopPropagation();
+  const pop=$("#notifPop");
+  const opening=pop.hidden;
+  renderNotifications(opening);
+  pop.hidden=!opening;
+};
+$("#notifClearAll").onclick=ev=>{
+  ev.stopPropagation();
+  const now=Date.now();
+  localStorage.setItem(NOTIF_CLR_KEY,String(now));
+  localStorage.setItem(NOTIF_SEEN_KEY,String(now));
+  renderNotifications(false);
+  toast("All notifications cleared");
+};
+$("#notifClear").onclick=()=>$("#notifPop").hidden=true;
+document.addEventListener("click",ev=>{if(!ev.target.closest(".notif-wrap"))$("#notifPop").hidden=true});
+
 let svgSeq=0;
 function generateTechnicalKnitSketchSVG(r,forExport=false){
   const uid=++svgSeq;
   const type=(r.category||r.fabrication||"").toLowerCase();
-  const tint=r.swatchColor||"#c87db8";
+  const tint=r.swatchColor||"#0d9488";
   const yarn=r.yarn||"-",gsm=r.gsm||"-",gauge=r.gauge||"-",sl=r.sl||"-";
   let structureLabel="SINGLE JERSEY — PLAIN KNIT LOOP DIAGRAM";
   let loopPaths="";
@@ -646,12 +776,6 @@ function svgToPngDataUrl(svgStr,w=920,h=440){
   });
 }
 
-// Mobile Filter Collapse Toggle
-$("#mobFilterBtn").onclick=()=>{
-  const p=$("#filterPanel"),collapsed=p.classList.toggle("mob-collapsed");
-  $("#mobFilterChev").className=collapsed?"ti ti-chevron-down":"ti ti-chevron-up";
-};
-
 // Auth
 $("#pwToggle").onclick=()=>{const p=$("#pw");const show=p.type==="password";p.type=show?"text":"password";$("#pwToggle i").className=show?"ti ti-eye-off":"ti ti-eye"};
 $("#loginForm").onsubmit=async ev=>{
@@ -711,54 +835,89 @@ async function beat(countMinute){
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&started)beat(false)});
 
-// Drive & Direct DataURL Image Helpers
+// Strict Separation: Top Main Swatch vs Bottom Attached Documents
 const gid=l=>{
   const s=String(l||"").trim();
   if(!s||/^data:/i.test(s)||/\/folders\//i.test(s))return"";
   const m=s.match(/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})|^([\w-]{20,})$/);
   return m?(m[1]||m[2]||m[3]):"";
 };
-const imgs=r=>{
-  const out=[];
-  if(r.uploadedImage&&/^data:image\//i.test(r.uploadedImage)){
-    out.push({id:"",dataUrl:r.uploadedImage,name:"Main Swatch Image",mime:"image/jpeg"});
+const getMainSwatch=r=>{
+  if(r.swatchImage&&(r.swatchImage.id||r.swatchImage.dataUrl)){
+    return{id:gid(r.swatchImage.id)||r.swatchImage.id||"",dataUrl:r.swatchImage.dataUrl||"",name:r.swatchImage.name||"Main Swatch",mime:r.swatchImage.mime||"image/jpeg"};
   }
+  if(r.uploadedImage&&/^data:image\//i.test(r.uploadedImage)){
+    return{id:"",dataUrl:r.uploadedImage,name:"Main Swatch",mime:"image/jpeg"};
+  }
+  return null;
+};
+const getAttachedDocs=r=>{
+  const out=[];
   if(Array.isArray(r.images)&&r.images.length){
     r.images.forEach((x,i)=>{
       if(x.dataUrl&&/^data:(image\/|application\/pdf)/i.test(x.dataUrl)){
-        out.push({id:"",dataUrl:x.dataUrl,name:x.name||"Attachment "+(out.length+1),mime:x.mime||""});
+        out.push({id:"",dataUrl:x.dataUrl,name:x.name||"Document "+(out.length+1),mime:x.mime||""});
       }else{
         const id=gid(x.id)||x.id;
-        if(id&&!/^data:/i.test(id))out.push({id,dataUrl:"",name:x.name||"Attachment "+(i+1),mime:x.mime||""});
+        if(id&&!/^data:/i.test(id))out.push({id,dataUrl:"",name:x.name||"Document "+(i+1),mime:x.mime||""});
       }
     });
   }else if(r.imageLink){
     String(r.imageLink).split(/[,\s]+/).map(gid).filter(Boolean).forEach((id,i)=>{
-      out.push({id,dataUrl:"",name:"Swatch "+(i+1),mime:""});
+      out.push({id,dataUrl:"",name:"Document "+(i+1),mime:""});
     });
   }
   if(Array.isArray(r.attachedDocs)&&r.attachedDocs.length){
     r.attachedDocs.forEach((d,i)=>{
-      if(d.dataUrl)out.push({id:"",dataUrl:d.dataUrl,name:d.name||"Attachment "+(i+1),mime:d.type||""});
+      if(d.dataUrl)out.push({id:"",dataUrl:d.dataUrl,name:d.name||"Document "+(i+1),mime:d.type||""});
     });
   }
   return out;
 };
 const isPdf=im=>!!im&&(im.mime==="application/pdf"||/^data:application\/pdf/i.test(im.dataUrl||"")||/\.pdf(\?|$)/i.test(im.name||""));
-const imgSrc=(im,w)=>im.dataUrl?im.dataUrl:iu(im.id,w);
 const iu=(id,w)=>`https://lh3.googleusercontent.com/d/${id}=w${w}`;
 const iuFallback=(id,w)=>`https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
+const imgSrc=(im,w)=>im.dataUrl?im.dataUrl:(isPdf(im)?iuFallback(im.id,w):iu(im.id,w));
 const viewUrl=im=>im.dataUrl?im.dataUrl:`https://drive.google.com/file/d/${im.id}/view?usp=sharing`;
 const dlUrl=im=>im.dataUrl?im.dataUrl:`https://drive.usercontent.google.com/download?id=${im.id}&export=download`;
 
 window.__imgErr=(el,id,w)=>{
-  if(!el.dataset.fb){el.dataset.fb="1";el.src=iuFallback(id,w)}
+  if(!el.dataset.fb&&id){el.dataset.fb="1";el.src=iuFallback(id,w)}
   else{
     const fb=el.parentElement?.querySelector(".img-svg-fallback");
     if(fb){el.style.display="none";fb.style.display="block"}
     else{el.style.display="none"}
   }
 };
+
+async function getPdfPageImages(im,maxPages=4){
+  const key=(im.id||im.name)+"_"+(im.dataUrl?im.dataUrl.slice(0,48):"")+"_"+maxPages;
+  if(pdfPagesCache.has(key))return pdfPagesCache.get(key);
+  const pages=[];
+  if(im.dataUrl&&/^data:application\/pdf/i.test(im.dataUrl)&&window.pdfjsLib){
+    try{
+      const b64=im.dataUrl.split(",")[1];
+      const bin=atob(b64),bytes=new Uint8Array(bin.length);
+      for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      const pdf=await pdfjsLib.getDocument({data:bytes}).promise;
+      const count=Math.min(pdf.numPages,maxPages);
+      for(let p=1;p<=count;p++){
+        const pageObj=await pdf.getPage(p);
+        const vp=pageObj.getViewport({scale:1.65});
+        const c=document.createElement("canvas");c.width=vp.width;c.height=vp.height;
+        const ctx=c.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,c.width,c.height);
+        await pageObj.render({canvasContext:ctx,viewport:vp}).promise;
+        pages.push(c.toDataURL("image/jpeg",.92));
+      }
+    }catch(_){}
+  }
+  if(!pages.length&&im.id){
+    const thumb=await fetchImageDataUrl(im.id,1201);
+    if(thumb)pages.push(thumb);
+  }
+  pdfPagesCache.set(key,pages);
+  return pages;
+}
 
 async function load(){
   const [fabSnap,listSnap]=await Promise.all([
@@ -784,6 +943,7 @@ async function load(){
   $("#activeBuyerSelect").innerHTML=`<option value="ALL_DATA">All Data (Full Showroom View)</option><option value="PUBLIC">Public Guest (Public Only)</option>`+buyers.map(b=>`<option value="${e(b)}">Buyer: ${e(b)}</option>`).join("");
   if([...$("#activeBuyerSelect").options].some(op=>op.value===prevBuyer))$("#activeBuyerSelect").value=prevBuyer;
   draw();
+  renderNotifications();
 }
 
 function canAccessRecord(r){
@@ -802,6 +962,7 @@ function filtered(){
   $("#qClr").style.display=q?"block":"none";
   $("#rstFilter").hidden=!activeCount;
   $("#mobFilterCount").textContent=activeCount?`(${activeCount})`:"";
+  [["#q",q],["#cat",c],["#stt",s],["#fMonth",m],["#fDate",dt]].forEach(([el,v])=>$(el)?.classList.toggle("filter-active",!!v));
   return all.filter(r=>{
     if(!canAccessRecord(r))return false;
     const typeVal=r.category||r.fabrication||"";
@@ -848,19 +1009,20 @@ function draw(){
     return;
   }
   $("#grid").innerHTML=slice.map(r=>{
-    const im=imgs(r).find(x=>!isPdf(x));
+    const sw=getMainSwatch(r);
     const wm=r.watermark||"alimknitbd";
     const visLabel=(r.visibility==="SPECIFIC"&&r.authorizedBuyer)?`Buyer: ${r.authorizedBuyer}`:(r.buyer||"Public Record");
     const subParts=[formatDisplayDate(r.date)];
     if(r.styleNo)subParts.push(`Style: ${r.styleNo}`);
+    const subLine=subParts.filter(Boolean).join(" | ")||r.category||"R&D Sample";
     return `<article class="it" data-v="${e(r.id)}">
       <div>
         <div class="it-top"><span class="it-kicker">FABRIC DEVELOPMENT</span>${badge(r.devStatus)}</div>
         <h3 class="it-code">${e(r.ref)}</h3>
-        <p class="it-sub">${e(subParts.join(" | "))}</p>
+        <p class="it-sub">${e(subLine)}</p>
         <div class="it-media">
-          ${im
-            ?`<img src="${imgSrc(im,540)}" alt="${e(r.ref)}" loading="lazy" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(im.id)}',540)"><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
+          ${sw
+            ?`<img src="${imgSrc(sw,540)}" alt="${e(r.ref)}" loading="lazy" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',540)"><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
             :generateTechnicalKnitSketchSVG(r)}
           <span class="it-wm">${e(wm)}</span>
         </div>
@@ -896,7 +1058,7 @@ $("#prev").onclick=()=>{page=Math.max(0,page-1);draw()};
 $("#next").onclick=()=>{page++;draw()};
 
 // Spec Modal & Lightbox
-let curRec=null,sel=0,lbZoomed=false;
+let curRec=null,lbZoomed=false;
 $("#vd").addEventListener("click",ev=>{if(ev.target===$("#vd"))$("#vd").close()});
 $("#vx").onclick=()=>$("#vd").close();
 $("#lbClose").onclick=()=>$("#lightboxModal").close();
@@ -927,10 +1089,11 @@ function buildSpecRows(r){
   return rows.filter(([,v])=>v&&String(v).trim()!=="");
 }
 
-function cardHtml(r,s){
-  const im=imgs(r),cur=(im[s]&&!isPdf(im[s]))?im[s]:im.find(x=>!isPdf(x));
+function cardHtml(r){
+  const sw=getMainSwatch(r),docs=getAttachedDocs(r);
   const wm=r.watermark||"alimknitbd";
-  const sub=[formatDisplayDate(r.date),r.styleNo?`Style: ${r.styleNo}`:"Sample Record"].join(" | ");
+  const dStr=formatDisplayDate(r.date);
+  const sub=[dStr,r.styleNo?`Style: ${r.styleNo}`:"",r.category||""].filter(Boolean).join(" | ")||"Sample Record";
   const rows=buildSpecRows(r);
   const accessTxt=(r.visibility==="SPECIFIC"&&r.authorizedBuyer)?`Authorized: ${r.authorizedBuyer}`:"Public Record";
   return `<div class="ref-card">
@@ -942,16 +1105,13 @@ function cardHtml(r,s){
     <p class="ref-sub">${e(sub)}</p>
 
     <div class="ref-visual" data-open-lb="main" title="Double-click for Full-Screen Preview">
-      ${cur
-        ?`<img src="${imgSrc(cur,1000)}" alt="${e(r.ref)}" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(cur.id)}',1000)"><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
+      ${sw
+        ?`<img src="${imgSrc(sw,1000)}" alt="${e(r.ref)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',1000)"><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
         :generateTechnicalKnitSketchSVG(r)}
       <span class="ref-wm">${e(wm)}</span>
       <span class="ref-fs-hint no-print"><i class="ti ti-arrows-maximize"></i>Full Screen</span>
+      ${sw?`<button type="button" class="ref-dl-pill no-print" data-dl-main="1" title="Download Swatch"><i class="ti ti-download"></i>Download</button>`:""}
     </div>
-
-    ${im.length>1?`<div class="th no-print">${im.map((x,i)=>isPdf(x)
-      ?`<div data-i="${i}" style="height:54px;border-radius:10px;border:2px solid ${i===s?"var(--accent)":"#e2e8f0"};background:#fff1f2;color:#be123c;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;font-weight:700;cursor:pointer"><i class="ti ti-file-type-pdf" style="font-size:18px"></i>PDF</div>`
-      :`<img data-i="${i}" class="${i===s?"sel":""}" src="${imgSrc(x,240)}" alt="" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(x.id)}',240)">`).join("")}</div>`:""}
 
     <h3 class="ref-sec-h">Fabric Design &amp; Technical Details</h3>
     <div class="ref-tbl-head"><div>Parameter</div><div>Value</div></div>
@@ -959,50 +1119,45 @@ function cardHtml(r,s){
       ${rows.map(([k,v])=>`<div class="ref-row"><div class="ref-k">${e(k)}</div><div class="ref-v">${e(v)}</div></div>`).join("")}
     </div>
 
-    <div class="ref-docs-wrap">
+    ${docs.length?`<div class="ref-docs-wrap">
       <div class="ref-docs-hd">
         <h4>Attached Documents</h4>
-        <span class="ref-docs-brand">ALIM KNIT (BD) LTD.</span>
+        <span class="ref-docs-brand">${docs.length} File${docs.length>1?"s":""} &bull; ALIM KNIT (BD) LTD.</span>
       </div>
-      ${im.length
-        ?im.map((x,i)=>isPdf(x)
-          ?`<div class="ref-doc-card" data-open-lb="${i}" title="Double-click to Preview PDF">
-              <div class="ref-doc-top" style="margin-bottom:0">
-                <div class="ref-doc-left">
-                  <i class="ti ti-file-type-pdf" style="color:#dc2626;font-size:20px;flex-shrink:0"></i>
-                  <span class="ref-doc-name">${e(x.name)}</span>
-                </div>
-                <div class="ref-doc-acts no-print">
-                  ${x.id?`<a class="ref-doc-dl" href="${viewUrl(x)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open PDF</a>`:""}
-                  <button type="button" class="ref-doc-dl" data-dl-idx="${i}">Download</button>
-                </div>
-              </div>
-            </div>`
-          :`<div class="ref-doc-card" data-open-lb="${i}" title="Double-click for Full Screen">
-              <div class="ref-doc-top">
-                <div class="ref-doc-left">
-                  <i class="ti ti-photo" style="color:#0284c7;font-size:16px;flex-shrink:0"></i>
-                  <span class="ref-doc-name">${e(x.name)}</span>
-                </div>
-                <div class="ref-doc-acts no-print">
-                  ${x.id?`<a class="ref-doc-dl" href="${viewUrl(x)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open</a>`:""}
-                  <button type="button" class="ref-doc-dl" data-dl-idx="${i}">Download</button>
-                </div>
-              </div>
-              <div class="ref-doc-preview">
-                <img src="${imgSrc(x,1000)}" alt="${e(x.name)}" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(x.id)}',1000)">
-              </div>
-            </div>`).join("")
-        :`<div class="ref-doc-card" data-open-lb="main">
+      ${docs.map((x,i)=>isPdf(x)
+        ?`<div class="ref-doc-card" data-open-lb="${i}" title="Double-click to Preview Full PDF">
             <div class="ref-doc-top">
               <div class="ref-doc-left">
-                <i class="ti ti-photo" style="color:#059669;font-size:16px"></i>
-                <span class="ref-doc-name">Technical Knit Structure Sketch (Auto-Generated)</span>
+                <i class="ti ti-file-type-pdf" style="color:#dc2626;font-size:18px;flex-shrink:0"></i>
+                <span class="ref-doc-name">${e(x.name)}</span>
               </div>
-              <span class="ref-doc-dl">Preview</span>
+              <div class="ref-doc-acts no-print">
+                ${x.id?`<a class="ref-doc-dl" href="${viewUrl(x)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open</a>`:""}
+                <button type="button" class="ref-doc-dl" data-dl-idx="${i}">Download</button>
+              </div>
             </div>
-          </div>`}
-    </div>
+            <div class="ref-doc-preview" data-pdf-box="${i}">
+              ${x.id
+                ?`<img src="${iuFallback(x.id,1000)}" alt="${e(x.name)}" referrerpolicy="no-referrer" onerror="this.style.display='none'">`
+                :`<div style="padding:18px;font-size:12px;color:var(--mute)">Rendering PDF preview...</div>`}
+            </div>
+          </div>`
+        :`<div class="ref-doc-card" data-open-lb="${i}" title="Double-click for Full Screen">
+            <div class="ref-doc-top">
+              <div class="ref-doc-left">
+                <i class="ti ti-photo" style="color:var(--info);font-size:16px;flex-shrink:0"></i>
+                <span class="ref-doc-name">${e(x.name)}</span>
+              </div>
+              <div class="ref-doc-acts no-print">
+                ${x.id?`<a class="ref-doc-dl" href="${viewUrl(x)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Open</a>`:""}
+                <button type="button" class="ref-doc-dl" data-dl-idx="${i}">Download</button>
+              </div>
+            </div>
+            <div class="ref-doc-preview">
+              <img src="${imgSrc(x,1000)}" alt="${e(x.name)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(x.id)}',1000)">
+            </div>
+          </div>`).join("")}
+    </div>`:""}
 
     <div class="ref-ft">
       <span>ALIM KNIT (BD) LTD. &mdash; R&amp;D Division</span>
@@ -1011,42 +1166,73 @@ function cardHtml(r,s){
   </div>`;
 }
 
+async function hydratePdfPreviewsInCard(r){
+  const docs=getAttachedDocs(r);
+  for(let i=0;i<docs.length;i++){
+    if(!isPdf(docs[i]))continue;
+    const box=$(`#vc [data-pdf-box="${i}"]`);
+    if(!box)continue;
+    const pages=await getPdfPageImages(docs[i],1);
+    if(pages.length&&$(`#vc [data-pdf-box="${i}"]`)===box){
+      box.innerHTML=`<img src="${pages[0]}" alt="${e(docs[i].name)}">`;
+    }
+  }
+}
+
 const renderV=()=>{
   $("#vdTitle").textContent="Spec Sheet: "+(curRec?.ref||"");
-  $("#vc").innerHTML=cardHtml(curRec,sel);
+  $("#vc").innerHTML=cardHtml(curRec);
+  hydratePdfPreviewsInCard(curRec);
 };
 
-function openLightbox(idx){
+async function openLightbox(idx){
   if(!curRec)return;
   lbZoomed=false;$("#lightboxContent").classList.remove("zoomed");
-  const list=imgs(curRec);
-  const im=(idx==="main")?((list[sel]&&!isPdf(list[sel]))?list[sel]:list.find(x=>!isPdf(x))):list[+idx];
+  const sw=getMainSwatch(curRec),docs=getAttachedDocs(curRec);
+  const im=(idx==="main")?sw:docs[+idx];
   $("#lightboxTitle").textContent=`${curRec.ref} — ${im?im.name:"Technical Knit Sketch"}`;
   $("#lightboxSubtitle").textContent=`${curRec.category||curRec.fabrication||"Fabric"} | ${curRec.composition||""} | ${curRec.gsm||""} GSM`;
   if(im&&isPdf(im)){
-    const src=im.dataUrl||`https://drive.google.com/file/d/${im.id}/preview`;
-    $("#lightboxContent").innerHTML=`<iframe src="${src}" style="width:100%;max-width:960px;height:82vh;border-radius:14px;border:1px solid #334155;background:#fff"></iframe>`;
+    $("#lightboxContent").innerHTML=`<div style="color:#94a3b8;padding:30px">Rendering PDF pages...</div>`;
+    const dlg=$("#lightboxModal");if(!dlg.open)dlg.showModal();
+    const pages=await getPdfPageImages(im,6);
+    if(pages.length){
+      $("#lightboxContent").innerHTML=pages.map((p,pi)=>`<img src="${p}" alt="Page ${pi+1}">`).join("");
+    }else if(im.id){
+      $("#lightboxContent").innerHTML=`<iframe src="https://drive.google.com/file/d/${im.id}/preview" style="width:100%;max-width:960px;height:82vh;border-radius:14px;border:1px solid #334155;background:#fff"></iframe>`;
+    }
   }else if(im){
-    $("#lightboxContent").innerHTML=`<img src="${imgSrc(im,1600)}" alt="${e(curRec.ref)}" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(im.id)}',1600)"><div class="img-svg-fallback" style="display:none;width:100%;max-width:900px;aspect-ratio:16/9;background:#fff;border-radius:16px;overflow:hidden">${generateTechnicalKnitSketchSVG(curRec)}</div>`;
+    $("#lightboxContent").innerHTML=`<img src="${imgSrc(im,1600)}" alt="${e(curRec.ref)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(im.id)}',1600)"><div class="img-svg-fallback" style="display:none;width:100%;max-width:900px;aspect-ratio:16/9;background:#fff;border-radius:16px;overflow:hidden">${generateTechnicalKnitSketchSVG(curRec)}</div>`;
+    const dlg=$("#lightboxModal");if(!dlg.open)dlg.showModal();
   }else{
     $("#lightboxContent").innerHTML=`<div style="width:100%;max-width:900px;aspect-ratio:16/9;background:#fff;border-radius:16px;overflow:hidden">${generateTechnicalKnitSketchSVG(curRec)}</div>`;
+    const dlg=$("#lightboxModal");if(!dlg.open)dlg.showModal();
   }
-  const dlg=$("#lightboxModal");
-  if(!dlg.open)dlg.showModal();
   $("#lbStage").scrollTop=0;
 }
 
 $("#grid").onclick=ev=>{
   const card=ev.target.closest("[data-v]");if(!card)return;
   curRec=all.find(x=>x.id===card.dataset.v);if(!curRec)return;
-  sel=0;renderV();$("#vd").showModal();
+  renderV();$("#vd").showModal();
 };
 
 $("#vc").onclick=async ev=>{
+  const dlMain=ev.target.closest("button[data-dl-main]");
+  if(dlMain){
+    ev.stopPropagation();
+    const sw=getMainSwatch(curRec);if(!sw)return;
+    dlMain.disabled=true;
+    const d=sw.dataUrl||await fetchImageDataUrl(sw.id,1601);
+    dlMain.disabled=false;
+    if(d){const a=document.createElement("a");a.href=d;a.download=safeName(curRec.ref+"_Swatch")+".jpg";a.click()}
+    else window.open(dlUrl(sw),"_blank","noopener");
+    return;
+  }
   const dlBtn=ev.target.closest("button[data-dl-idx]");
   if(dlBtn){
     ev.stopPropagation();
-    const im=imgs(curRec)[+dlBtn.dataset.dlIdx];if(!im)return;
+    const im=getAttachedDocs(curRec)[+dlBtn.dataset.dlIdx];if(!im)return;
     if(isPdf(im)){
       if(im.dataUrl){const a=document.createElement("a");a.href=im.dataUrl;a.download=safeName(im.name||curRec.ref+".pdf");a.click()}
       else window.open(dlUrl(im),"_blank","noopener");
@@ -1056,23 +1242,22 @@ $("#vc").onclick=async ev=>{
     const dataUrl=im.dataUrl||await fetchImageDataUrl(im.id,1601);
     dlBtn.disabled=false;
     if(dataUrl){
-      const a=document.createElement("a");a.href=dataUrl;a.download=safeName((curRec.ref||"fabric")+"_"+(im.name||"image"))+".jpg";a.click();
+      const a=document.createElement("a");a.href=dataUrl;a.download=safeName((curRec.ref||"fabric")+"_"+(im.name||"doc"))+".jpg";a.click();
     }else{
       window.open(dlUrl(im),"_blank","noopener");
     }
     return;
   }
-  const thumb=ev.target.closest("[data-i]");
-  if(thumb){sel=+thumb.dataset.i;renderV();return}
 };
 $("#vc").ondblclick=ev=>{
-  if(ev.target.closest("button[data-dl-idx]"))return;
+  if(ev.target.closest("button[data-dl-idx],button[data-dl-main]"))return;
   const lb=ev.target.closest("[data-open-lb]");
   if(lb){openLightbox(lb.dataset.openLb);return}
 };
 
-// CORS-safe Image Fetcher (avoids hitting non-CORS browser cache by using export-distinct widths & reload)
+// CORS-safe Image Fetcher
 async function fetchImageDataUrl(id,w=1201){
+  if(!id)return null;
   const key=id+"_"+w;
   if(imgCache.has(key))return imgCache.get(key);
   const tryFetchBlob=async url=>{
@@ -1082,26 +1267,19 @@ async function fetchImageDataUrl(id,w=1201){
       const blob=await r.blob();
       if(!blob.type.startsWith("image/"))return null;
       return await new Promise(res=>{
-        const fr=new FileReader();
-        fr.onload=()=>res(fr.result);
-        fr.onerror=()=>res(null);
-        fr.readAsDataURL(blob);
+        const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>res(null);fr.readAsDataURL(blob);
       });
     }catch(_){return null}
   };
   const tryCorsImg=url=>new Promise(res=>{
-    const im=new Image();
-    im.crossOrigin="anonymous";
-    im.referrerPolicy="no-referrer";
+    const im=new Image();im.crossOrigin="anonymous";im.referrerPolicy="no-referrer";
     im.onload=()=>{
       try{
         const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;
-        c.getContext("2d").drawImage(im,0,0);
-        res(c.toDataURL("image/jpeg",.92));
+        c.getContext("2d").drawImage(im,0,0);res(c.toDataURL("image/jpeg",.92));
       }catch(_){res(null)}
     };
-    im.onerror=()=>res(null);
-    im.src=url;
+    im.onerror=()=>res(null);im.src=url;
   });
   for(const url of [iu(id,w),iuFallback(id,w)]){
     const d=(await tryFetchBlob(url))||(await tryCorsImg(url));
@@ -1110,14 +1288,14 @@ async function fetchImageDataUrl(id,w=1201){
   return null;
 }
 
-async function resolveVisualForCanvas(r,im,w=1201){
-  if(im){
-    if(im.dataUrl)return{src:im.dataUrl,isDrive:false};
-    const d=await fetchImageDataUrl(im.id,w);
-    if(d)return{src:d,isDrive:true};
+async function resolveVisualForCanvas(r,sw,w=1201){
+  if(sw){
+    if(sw.dataUrl)return{src:sw.dataUrl};
+    const d=await fetchImageDataUrl(sw.id,w);
+    if(d)return{src:d};
   }
   const png=await svgToPngDataUrl(generateTechnicalKnitSketchSVG(r,true),920,440);
-  return{src:png,isDrive:false};
+  return{src:png};
 }
 
 async function captureStage(html,widthPx){
@@ -1125,85 +1303,56 @@ async function captureStage(html,widthPx){
   st.innerHTML=html;
   const el=st.firstElementChild;
   const allImgs=[...el.querySelectorAll("img")];
+  allImgs.forEach(im=>im.removeAttribute("onerror"));
   await Promise.all(allImgs.map(im=>im.complete?Promise.resolve():new Promise(res=>{im.onload=res;im.onerror=res})));
-  const blockRects=[...el.querySelectorAll(".exp-keep-block")].map(b=>{
-    const br=b.getBoundingClientRect(),er=el.getBoundingClientRect();
-    return{top:Math.round((br.top-er.top)*2),bottom:Math.round((br.bottom-er.top)*2)};
-  });
   const canvas=await html2canvas(el,{scale:2,backgroundColor:"#ffffff",useCORS:true,width:widthPx,windowWidth:widthPx,scrollX:0,scrollY:0});
   st.innerHTML="";
-  return{canvas,blockRects};
+  return canvas;
 }
 
-// Single Card Export (matches Screenshot + Full Attached Document Image Previews)
-async function buildSingleExportHtml(r,s,{forPrint=false}={}){
-  const im=imgs(r),cur=(im[s]&&!isPdf(im[s]))?im[s]:im.find(x=>!isPdf(x));
+// Page 1 (Minimal Top Swatch + All Data) & Page 2+ (Attached Docs on A4 Auto-Ratio)
+async function buildSpecPages(r,{forPrint=false}={}){
+  const sw=getMainSwatch(r),docs=getAttachedDocs(r);
   const wm=r.watermark||"alimknitbd";
-  const sub=[formatDisplayDate(r.date),r.styleNo?`Style: ${r.styleNo}`:"Sample Record"].join(" | ");
+  const dStr=formatDisplayDate(r.date);
+  const sub=[dStr,r.styleNo?`Style: ${r.styleNo}`:"",r.category||""].filter(Boolean).join(" | ")||"Sample Record";
   const rows=buildSpecRows(r);
   const accessTxt=(r.visibility==="SPECIFIC"&&r.authorizedBuyer)?`Authorized: ${r.authorizedBuyer}`:"Public Record";
 
+  const docVisuals=[];
+  for(let i=0;i<docs.length;i++){
+    const x=docs[i];
+    if(isPdf(x)){
+      const pdfImgs=await getPdfPageImages(x,4);
+      if(pdfImgs.length){
+        pdfImgs.forEach((src,pi)=>docVisuals.push({src,title:`${x.name}${pdfImgs.length>1?` (Page ${pi+1})`:""}`}));
+      }else if(forPrint&&x.id){
+        docVisuals.push({src:iuFallback(x.id,1200),title:x.name,id:x.id});
+      }else{
+        docVisuals.push({src:null,title:`PDF: ${x.name}`});
+      }
+    }else{
+      if(forPrint){
+        docVisuals.push({src:imgSrc(x,1200),title:x.name,id:x.id});
+      }else{
+        const dUrl=x.dataUrl||await fetchImageDataUrl(x.id,1201);
+        docVisuals.push({src:dUrl,title:x.name});
+      }
+    }
+  }
+  const totalPages=1+docVisuals.length;
+
   let mainVisualHtml="";
   if(forPrint){
-    mainVisualHtml=cur
-      ?`<img src="${imgSrc(cur,1200)}" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(cur.id)}',1200)" alt=""><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
+    mainVisualHtml=sw
+      ?`<img src="${imgSrc(sw,1200)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',1200)" alt=""><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
       :generateTechnicalKnitSketchSVG(r);
   }else{
-    const vis=await resolveVisualForCanvas(r,cur,1201);
+    const vis=await resolveVisualForCanvas(r,sw,1201);
     mainVisualHtml=vis.src?`<img src="${vis.src}" alt="">`:generateTechnicalKnitSketchSVG(r);
   }
 
-  let docsHtml="";
-  if(im.length){
-    const docItems=[];
-    for(let i=0;i<im.length;i++){
-      const x=im[i];
-      if(isPdf(x)){
-        docItems.push(`<div class="ref-doc-card exp-keep-block">
-          <div class="ref-doc-top" style="margin-bottom:0">
-            <div class="ref-doc-left">
-              <span style="display:inline-flex;align-items:center;justify-content:center;padding:2px 7px;border-radius:6px;background:#ffe4e6;color:#be123c;font-size:11px;font-weight:800">PDF</span>
-              <span class="ref-doc-name">${e(x.name)}</span>
-            </div>
-            <span style="font-size:11px;font-weight:700;color:#be123c">PDF Attachment ${i+1}</span>
-          </div>
-        </div>`);
-        continue;
-      }
-      let docImgHtml="";
-      if(forPrint){
-        docImgHtml=`<img src="${imgSrc(x,1200)}" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(x.id)}',1200)" alt="${e(x.name)}">`;
-      }else{
-        const dUrl=x.dataUrl||await fetchImageDataUrl(x.id,1001);
-        docImgHtml=dUrl
-          ?`<img src="${dUrl}" alt="${e(x.name)}">`
-          :`<div style="padding:20px;font-size:12px;color:#64748b">Drive Image Attached (${e(x.name)})</div>`;
-      }
-      docItems.push(`<div class="ref-doc-card exp-keep-block">
-        <div class="ref-doc-top">
-          <div class="ref-doc-left">
-            <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#e0f2fe;color:#0284c7;font-size:12px;font-weight:800">&#9635;</span>
-            <span class="ref-doc-name">${e(x.name)}</span>
-          </div>
-          <span style="font-size:11px;font-weight:700;color:#0284c7">Attachment ${i+1}</span>
-        </div>
-        <div class="ref-doc-preview">${docImgHtml}</div>
-      </div>`);
-    }
-    docsHtml=docItems.join("");
-  }else{
-    docsHtml=`<div class="ref-doc-card exp-keep-block" style="margin-bottom:0">
-      <div class="ref-doc-top" style="margin-bottom:0">
-        <div class="ref-doc-left">
-          <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#d1fae5;color:#059669;font-size:12px;font-weight:800">&#9635;</span>
-          <span class="ref-doc-name">Technical Knit Structure Sketch (Auto-Generated &mdash; Shown Above)</span>
-        </div>
-        <span style="font-size:11px;font-weight:700;color:#047857">CAD Sketch</span>
-      </div>
-    </div>`;
-  }
-
-  return `<div class="exp-single-wrap" style="width:${forPrint?"100%;max-width:740px;margin:0 auto":"760px"}">
+  const page1Html=`<div class="exp-a4-page ${forPrint?"print-page":""}" style="width:${forPrint?"100%;max-width:740px;margin:0 auto":"760px"};padding:${forPrint?"6px":"18px 22px"}">
     <div class="exp-single-card">
       <div class="exp-mini-hd">
         <div class="exp-mini-brand">
@@ -1214,7 +1363,7 @@ async function buildSingleExportHtml(r,s,{forPrint=false}={}){
           </div>
         </div>
         <div class="exp-doc-right">
-          <div class="exp-doc-lbl">Technical Spec Card</div>
+          <div class="exp-doc-lbl">Technical Spec Sheet</div>
           <div class="exp-doc-dt">${new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}</div>
         </div>
       </div>
@@ -1223,42 +1372,66 @@ async function buildSingleExportHtml(r,s,{forPrint=false}={}){
         <span class="ref-kicker">FABRIC DEVELOPMENT DETAILS</span>
         ${badge(r.devStatus)}
       </div>
-      <h2 class="ref-code">${e(r.ref)}</h2>
-      <p class="ref-sub">${e(sub)}</p>
+      <h2 class="ref-code" style="font-size:23px;margin-top:4px">${e(r.ref)}</h2>
+      <p class="ref-sub" style="font-size:12px">${e(sub)}</p>
 
-      <div class="ref-visual exp-keep-block" style="cursor:default">
+      <div class="ref-visual" style="cursor:default;margin-top:10px;max-height:255px">
         ${mainVisualHtml}
         <span class="ref-wm">${e(wm)}</span>
       </div>
 
-      <h3 class="ref-sec-h">Fabric Design &amp; Technical Details</h3>
-      <div class="ref-tbl-head"><div>Parameter</div><div>Value</div></div>
+      <h3 class="ref-sec-h" style="margin:14px 0 6px;font-size:13.5px">Fabric Design &amp; Technical Details</h3>
+      <div class="ref-tbl-head" style="font-size:11px;padding-bottom:5px"><div>Parameter</div><div>Value</div></div>
       <div class="ref-tbl-rows">
-        ${rows.map(([k,v])=>`<div class="ref-row exp-keep-block"><div class="ref-k">${e(k)}</div><div class="ref-v">${e(v)}</div></div>`).join("")}
+        ${rows.map(([k,v])=>`<div class="ref-row" style="padding:6px 0;font-size:12px"><div class="ref-k">${e(k)}</div><div class="ref-v">${e(v)}</div></div>`).join("")}
       </div>
 
-      <div class="ref-docs-wrap">
-        <div class="ref-docs-hd">
-          <h4>Attached Documents</h4>
-          <span class="ref-docs-brand">ALIM KNIT (BD) LTD.</span>
-        </div>
-        ${docsHtml}
-      </div>
-
-      <div class="ref-ft">
-        <span>ALIM KNIT (BD) LTD. &mdash; R&amp;D Division</span>
-        <span>${e(accessTxt)} &bull; Ref: ${e(r.ref)}</span>
+      <div class="exp-ft" style="margin-top:14px">
+        <span>ALIM KNIT (BD) LTD. &mdash; ${e(accessTxt)}</span>
+        <span>Ref: ${e(r.ref)} &bull; Page 1 of ${totalPages}</span>
       </div>
     </div>
   </div>`;
+
+  const docPagesHtml=docVisuals.map((dv,idx)=>`<div class="exp-a4-page ${forPrint?"print-page":""}" style="width:${forPrint?"100%;max-width:740px;margin:0 auto":"760px"};padding:${forPrint?"6px":"18px 22px"}">
+    <div class="exp-single-card">
+      <div class="exp-mini-hd">
+        <div class="exp-mini-brand">
+          <div class="exp-logo">AK</div>
+          <div>
+            <div class="exp-co">ALIM KNIT (BD) LTD.</div>
+            <div class="exp-addr">Attached Document ${idx+1} of ${docVisuals.length} &bull; ${e(dv.title)}</div>
+          </div>
+        </div>
+        <div class="exp-doc-right">
+          <div class="exp-doc-lbl">${e(r.ref)}</div>
+          <div class="exp-doc-dt">A4 Auto-Ratio Sheet</div>
+        </div>
+      </div>
+
+      <div class="exp-doc-a4-box">
+        ${dv.src
+          ?`<img src="${dv.src}" alt="${e(dv.title)}" referrerpolicy="no-referrer" ${dv.id?`onerror="window.__imgErr&&window.__imgErr(this,'${e(dv.id)}',1200)"`:""}>`
+          :`<div style="color:#64748b;font-size:12.5px">Preview unavailable (${e(dv.title)})</div>`}
+      </div>
+
+      <div class="exp-ft" style="margin-top:12px">
+        <span>ALIM KNIT (BD) LTD. &mdash; Attached Document</span>
+        <span>Ref: ${e(r.ref)} &bull; Page ${idx+2} of ${totalPages}</span>
+      </div>
+    </div>
+  </div>`);
+
+  return [page1Html,...docPagesHtml];
 }
 
 $("#vj").onclick=async()=>{
   const btn=$("#vj");btn.disabled=true;toast("Generating high-res JPG...");
   try{
-    const {canvas:c}=await captureStage(await buildSingleExportHtml(curRec,sel,{forPrint:false}),760);
+    const pages=await buildSpecPages(curRec,{forPrint:false});
+    const c=await captureStage(pages[0],760);
     const a=document.createElement("a");a.href=c.toDataURL("image/jpeg",.95);a.download=safeName(curRec.ref)+"_Spec.jpg";a.click();
-    toast("JPG exported");
+    toast(pages.length>1?"Page 1 Spec JPG exported (use PDF for all document pages)":"Spec JPG exported");
   }catch(x){toast("Export failed: "+x.message)}
   finally{btn.disabled=false}
 };
@@ -1266,43 +1439,29 @@ $("#vj").onclick=async()=>{
 $("#vf").onclick=async()=>{
   const btn=$("#vf");btn.disabled=true;toast("Generating A4 PDF...");
   try{
-    const {canvas:c,blockRects}=await captureStage(await buildSingleExportHtml(curRec,sel,{forPrint:false}),760);
+    const pages=await buildSpecPages(curRec,{forPrint:false});
     const pdf=new window.jspdf.jsPDF("p","mm","a4");
     const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
-    const maxW=pw-14,maxH=ph-14;
-    let imgW=maxW,imgH=c.height*imgW/c.width;
-    if(imgH<=maxH){
-      pdf.addImage(c.toDataURL("image/jpeg",.94),"JPEG",(pw-imgW)/2,7,imgW,imgH);
-    }else if(imgH<=maxH*1.12){
-      imgH=maxH;imgW=c.width*imgH/c.height;
-      pdf.addImage(c.toDataURL("image/jpeg",.94),"JPEG",(pw-imgW)/2,7,imgW,imgH);
-    }else{
-      let y=0,pgIdx=0;const sliceMax=Math.floor(c.width*maxH/imgW);
-      while(y<c.height){
-        let cut=Math.min(y+sliceMax,c.height);
-        if(cut<c.height){
-          const straddling=blockRects.find(b=>b.top>y+120&&b.top<cut&&b.bottom>cut&&(b.bottom-b.top)<sliceMax*0.85);
-          if(straddling)cut=straddling.top-10;
-        }
-        const sh=Math.max(80,cut-y);
-        const sc=document.createElement("canvas");sc.width=c.width;sc.height=sh;
-        sc.getContext("2d").drawImage(c,0,y,c.width,sh,0,0,c.width,sh);
-        if(pgIdx>0)pdf.addPage();
-        pdf.addImage(sc.toDataURL("image/jpeg",.94),"JPEG",7,7,imgW,sh*imgW/c.width);
-        y+=sh;pgIdx++;
-      }
+    for(let i=0;i<pages.length;i++){
+      const c=await captureStage(pages[i],760);
+      if(i>0)pdf.addPage();
+      const maxW=pw-12,maxH=ph-12;
+      let w=maxW,h=c.height*w/c.width;
+      if(h>maxH){h=maxH;w=c.width*h/c.height}
+      pdf.addImage(c.toDataURL("image/jpeg",.93),"JPEG",(pw-w)/2,6,w,h);
     }
     pdf.save(safeName(curRec.ref)+"_Spec.pdf");
-    toast("PDF exported");
+    toast(`PDF exported (${pages.length} A4 page${pages.length>1?"s":""})`);
   }catch(x){toast("Export failed: "+x.message)}
   finally{btn.disabled=false}
 };
 
 $("#vr").onclick=async()=>{
-  const btn=$("#vr");btn.disabled=true;toast("Preparing print sheet...");
+  const btn=$("#vr");btn.disabled=true;toast("Preparing A4 print...");
   try{
     $("#printPageRule").textContent="@page{size:A4 portrait;margin:8mm}";
-    const pm=$("#printMount");pm.innerHTML=await buildSingleExportHtml(curRec,sel,{forPrint:true});
+    const pages=await buildSpecPages(curRec,{forPrint:true});
+    const pm=$("#printMount");pm.innerHTML=pages.join("");
     const allImgs=[...pm.querySelectorAll("img")];
     await Promise.all(allImgs.map(im=>im.complete?Promise.resolve():new Promise(res=>{im.onload=res;im.onerror=res})));
     window.print();
@@ -1313,14 +1472,14 @@ $("#vr").onclick=async()=>{
 async function buildCatalogPageHtml(rows,pgNum,pgTot,{forPrint=false}={}){
   const items=[];
   for(const r of rows){
-    const im=imgs(r).find(x=>!isPdf(x));
+    const sw=getMainSwatch(r);
     let visualHtml="";
     if(forPrint){
-      visualHtml=im
-        ?`<img src="${imgSrc(im,540)}" referrerpolicy="no-referrer" onerror="__imgErr(this,'${e(im.id)}',540)" alt=""><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
+      visualHtml=sw
+        ?`<img src="${imgSrc(sw,540)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',540)" alt=""><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
         :generateTechnicalKnitSketchSVG(r);
     }else{
-      const vis=await resolveVisualForCanvas(r,im,541);
+      const vis=await resolveVisualForCanvas(r,sw,541);
       visualHtml=vis.src?`<img src="${vis.src}" alt="">`:generateTechnicalKnitSketchSVG(r);
     }
     items.push({r,visualHtml});
@@ -1362,7 +1521,7 @@ async function buildCatalogPageHtml(rows,pgNum,pgTot,{forPrint=false}={}){
         </div>`;
       }).join("")}
     </div>
-    <div class="exp-ft">
+    <div class="exp-ft" style="margin-top:12px">
       <span>ALIM KNIT (BD) LTD. &mdash; Fabric Development Catalog</span>
       <span>Page ${pgNum} of ${pgTot}</span>
     </div>
@@ -1375,7 +1534,7 @@ $("#jpg").onclick=async()=>{
   if(!rows.length){toast("No fabrics to export.");return}
   const btn=$("#jpg");btn.disabled=true;toast(`Generating Catalog JPG (${rows.length} cards)...`);
   try{
-    const {canvas:c}=await captureStage(await buildCatalogPageHtml(rows,1,1,{forPrint:false}),794);
+    const c=await captureStage(await buildCatalogPageHtml(rows,1,1,{forPrint:false}),794);
     const a=document.createElement("a");a.href=c.toDataURL("image/jpeg",.95);a.download="AK_Fabric_Catalog.jpg";a.click();
     toast(allRows.length>6?"Catalog JPG exported (first 6 cards; use Export PDF for all)":"Catalog JPG exported");
   }catch(x){toast("Export failed: "+x.message)}
@@ -1386,8 +1545,8 @@ $("#pdf").onclick=async()=>{
   let rows=filtered();
   if(!rows.length){toast("No fabrics to export.");return}
   if(rows.length>60){
-    const exportPageOnly=confirm(`There are ${rows.length} filtered fabrics (${Math.ceil(rows.length/6)} PDF pages).\n\nClick OK to export ONLY the current page (${Math.min(PER,rows.length-page*PER)} cards) for a fast PDF, or Cancel to apply a filter first.`);
-    if(!exportPageOnly)return;
+    const ok=confirm(`There are ${rows.length} filtered fabrics (${Math.ceil(rows.length/6)} PDF pages).\n\nClick OK to export ONLY the current page (${Math.min(PER,rows.length-page*PER)} cards) for a fast PDF, or Cancel to filter first.`);
+    if(!ok)return;
     rows=rows.slice(page*PER,page*PER+PER);
   }
   const btn=$("#pdf");btn.disabled=true;
@@ -1397,8 +1556,7 @@ $("#pdf").onclick=async()=>{
     const pdf=new window.jspdf.jsPDF("p","mm","a4");
     const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
     for(let p=0;p<totPg;p++){
-      const slice=rows.slice(p*CHUNK,(p+1)*CHUNK);
-      const {canvas:c}=await captureStage(await buildCatalogPageHtml(slice,p+1,totPg,{forPrint:false}),794);
+      const c=await captureStage(await buildCatalogPageHtml(rows.slice(p*CHUNK,(p+1)*CHUNK),p+1,totPg,{forPrint:false}),794);
       if(p>0)pdf.addPage();
       const w=pw-10,h=Math.min(c.height*w/c.width,ph-10);
       pdf.addImage(c.toDataURL("image/jpeg",.88),"JPEG",5,5,w,h);
@@ -1415,16 +1573,50 @@ $("#prn").onclick=async()=>{
   const btn=$("#prn");btn.disabled=true;toast("Preparing catalog print...");
   try{
     $("#printPageRule").textContent="@page{size:A4 portrait;margin:8mm}";
-    const CHUNK=6,totPg=Math.ceil(rows.length/CHUNK);
-    const pages=[];
-    for(let p=0;p<totPg;p++){
-      pages.push(await buildCatalogPageHtml(rows.slice(p*CHUNK,(p+1)*CHUNK),p+1,totPg,{forPrint:true}));
-    }
+    const CHUNK=6,totPg=Math.ceil(rows.length/CHUNK),pages=[];
+    for(let p=0;p<totPg;p++)pages.push(await buildCatalogPageHtml(rows.slice(p*CHUNK,(p+1)*CHUNK),p+1,totPg,{forPrint:true}));
     const pm=$("#printMount");pm.innerHTML=pages.join("");
     const allImgs=[...pm.querySelectorAll("img")];
     await Promise.all(allImgs.map(im=>im.complete?Promise.resolve():new Promise(res=>{im.onload=res;im.onerror=res})));
     window.print();
   }finally{btn.disabled=false}
+};
+
+document.addEventListener("keydown",ev=>{
+  if(ev.key==="/"&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||"")&&!$("#vd").open){
+    ev.preventDefault();$("#showroomCard").classList.remove("mob-panel-hidden");$("#q")?.focus();
+  }
+});
+
+// PWA Service Worker & Mobile Install Prompt
+if("serviceWorker"in navigator){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+let deferredInstallPrompt=null;
+const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent);
+const isStandalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+if(isIos&&!isStandalone)$("#installBtn").hidden=false;
+window.addEventListener("beforeinstallprompt",ev=>{
+  ev.preventDefault();
+  deferredInstallPrompt=ev;
+  if(!isStandalone)$("#installBtn").hidden=false;
+});
+window.addEventListener("appinstalled",()=>{
+  deferredInstallPrompt=null;
+  $("#installBtn").hidden=true;
+  toast("App installed successfully");
+});
+$("#installBtn").onclick=async()=>{
+  if(deferredInstallPrompt){
+    deferredInstallPrompt.prompt();
+    const res=await deferredInstallPrompt.userChoice;
+    if(res.outcome==="accepted")$("#installBtn").hidden=true;
+    deferredInstallPrompt=null;
+  }else if(isIos){
+    toast("iPhone/iPad: Tap Share button at bottom, then 'Add to Home Screen'.");
+  }else{
+    toast("Open browser menu (⋮) and tap 'Install app' / 'Add to Home screen'.");
+  }
 };
 </script>
 </body>
