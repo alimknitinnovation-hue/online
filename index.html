@@ -406,6 +406,7 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
       </div>
       <div class="row" style="gap:6px;flex-wrap:nowrap">
         <button type="button" class="b icon" id="topSearchBtn" title="Search &amp; Filters" aria-label="Search"><i class="ti ti-search"></i></button>
+        <button type="button" class="b icon" id="syncBtn" title="Sync Latest Updates" aria-label="Sync"><i class="ti ti-refresh"></i></button>
         <div class="notif-wrap">
           <button type="button" class="b icon" id="notifBtn" title="Updates &amp; Notifications" aria-label="Notifications"><i class="ti ti-bell"></i></button>
           <span class="notif-badge" id="notifBadge" hidden>0</span>
@@ -420,7 +421,7 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
             <div id="notifList"></div>
           </div>
         </div>
-        <button type="button" class="b icon" id="installBtn" title="Install App on Device" aria-label="Install App" hidden><i class="ti ti-device-mobile-down"></i></button>
+        <button type="button" class="b icon" id="installBtn" title="Install App on Device" aria-label="Install App"><i class="ti ti-device-mobile-down"></i></button>
         <span class="staff-badge" id="staffName"><i class="ti ti-user-check"></i>Staff</span>
         <button class="b icon" id="out" title="Logout" aria-label="Logout"><i class="ti ti-logout"></i></button>
       </div>
@@ -556,26 +557,88 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
 
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {initializeAppCheck,ReCaptchaV3Provider,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,doc,getDocs,addDoc,updateDoc,getDoc,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,doc,getDocs,addDoc,updateDoc,getDoc,onSnapshot,query,where,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 if(window.pdfjsLib){
   pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 }
 
 const cfg={apiKey:"AIzaSyBmTUyAU6G3OADmoBkFLwDg7wXJHIW-SNs",authDomain:"alim-knit-bd-ltd.firebaseapp.com",projectId:"alim-knit-bd-ltd",storageBucket:"alim-knit-bd-ltd.firebasestorage.app",messagingSenderId:"697316766719",appId:"1:697316766719:web:d2fb434b6cab388e89edca"};
-const app=initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
+
+// Firebase App Check Configuration (Monitor Mode first; paste Site Key from Firebase Console > App Check)
+const APP_CHECK_CFG={
+  enabled:false,        // Set true after pasting your reCAPTCHA Site Key
+  provider:"v3",        // "v3" (reCAPTCHA v3) or "enterprise" (reCAPTCHA Enterprise)
+  siteKey:""            // Paste Site Key here
+};
+if(location.hostname==="localhost"||location.hostname==="127.0.0.1"){
+  self.FIREBASE_APPCHECK_DEBUG_TOKEN=true;
+}
+const app=initializeApp(cfg);
+let appCheck=null;
+if(APP_CHECK_CFG.enabled&&APP_CHECK_CFG.siteKey){
+  appCheck=initializeAppCheck(app,{
+    provider:APP_CHECK_CFG.provider==="enterprise"
+      ?new ReCaptchaEnterpriseProvider(APP_CHECK_CFG.siteKey)
+      :new ReCaptchaV3Provider(APP_CHECK_CFG.siteKey),
+    isTokenAutoRefreshEnabled:true
+  });
+}
+const auth=getAuth(app),db=getFirestore(app);
 
 const $=s=>document.querySelector(s);
 const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const safeName=s=>String(s||"export").replace(/[\\/:*?"<>|]+/g,"_").trim()||"export";
 const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",4500)};
 
-let all=[],page=0,started=false,sid=null,hb=null,uname="",assignedBuyer="",lastMinuteTick=0;
+let all=[],page=0,started=false,sid=null,hb=null,uname="",assignedBuyer="",lastMinuteTick=0,unsubMeta=null,lastSyncedTs=0;
 let masterConfig={fabricTypes:[],statuses:[],buyers:[],customFields:[]};
 const PER=24;
 const imgCache=new Map();
 const pdfPagesCache=new Map();
+
+// IndexedDB Persistent Catalog Cache (per-user scoped, auto-purges other users on shared devices)
+const IDB_NAME="AK_RD_Cache_v1",IDB_STORE="catalog";
+function openIdb(){
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open(IDB_NAME,1);
+    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(IDB_STORE))req.result.createObjectStore(IDB_STORE)};
+    req.onsuccess=()=>res(req.result);
+    req.onerror=()=>rej(req.error);
+  });
+}
+async function idbGet(key){
+  try{
+    const idb=await openIdb();
+    return await new Promise(res=>{
+      const tx=idb.transaction(IDB_STORE,"readonly").objectStore(IDB_STORE).get(key);
+      tx.onsuccess=()=>res(tx.result||null);tx.onerror=()=>res(null);
+    });
+  }catch(_){return null}
+}
+async function idbSet(key,val){
+  try{
+    const idb=await openIdb();
+    await new Promise(res=>{
+      const tx=idb.transaction(IDB_STORE,"readwrite");
+      tx.objectStore(IDB_STORE).put(val,key);
+      tx.oncomplete=()=>res();tx.onerror=()=>res();
+    });
+  }catch(_){}
+}
+async function idbPurgeOthers(keepKey){
+  try{
+    const idb=await openIdb();
+    const tx=idb.transaction(IDB_STORE,"readwrite");
+    const st=tx.objectStore(IDB_STORE);
+    const keysReq=st.getAllKeys();
+    keysReq.onsuccess=()=>{
+      (keysReq.result||[]).forEach(k=>{if(k!==keepKey)st.delete(k)});
+    };
+  }catch(_){}
+}
 
 function fmtShrink(r){
   const p=[r.l,r.w,r.sp].filter(x=>x!==undefined&&x!=="");
@@ -792,12 +855,28 @@ $("#out").onclick=async()=>{
 };
 
 onAuthStateChanged(auth,async u=>{
-  if(!u){$("#login").hidden=false;$("#app").hidden=true;clearInterval(hb);hb=null;started=false;sid=null;return}
+  if(!u){
+    $("#login").hidden=false;$("#app").hidden=true;
+    clearInterval(hb);hb=null;started=false;sid=null;all=[];lastSyncedTs=0;
+    if(unsubMeta){unsubMeta();unsubMeta=null}
+    return;
+  }
   try{
+    await idbPurgeOthers("fabrics_"+u.uid);
     await loadUserProfile(u);
     await load();
     $("#login").hidden=true;$("#app").hidden=false;
-    if(!started){started=true;track(u)}
+    if(!started){
+      started=true;track(u);
+      if(unsubMeta){unsubMeta();unsubMeta=null}
+      unsubMeta=onSnapshot(doc(db,"config","catalogMeta"),snap=>{
+        if(!snap.exists())return;
+        const m=snap.data();
+        if((m.updatedAt||0)>lastSyncedTs){
+          load({skipMetaRead:m});
+        }
+      });
+    }
   }catch(_){
     toast("Your account has no active access. Ask the admin.");
     await signOut(auth);
@@ -823,17 +902,16 @@ async function track(u){
   const now=Date.now();lastMinuteTick=now;
   try{await updateDoc(doc(db,"users",u.uid),{lastLogin:now,lastSeen:now,sessionStart:now})}catch(_){}
   try{sid=(await addDoc(collection(db,"sessions"),{uid:u.uid,name:uname,start:now,end:now})).id}catch(_){}
-  hb=setInterval(()=>beat(true),60000);
+  hb=setInterval(()=>{if(document.visibilityState==="visible")beat(true)},300000);
 }
 async function beat(countMinute){
   const u=auth.currentUser;if(!u)return;
   const now=Date.now();
   const payload={lastSeen:now};
-  if(countMinute&&now-lastMinuteTick>=50000){payload.totalMin=increment(1);lastMinuteTick=now}
+  if(countMinute&&now-lastMinuteTick>=280000){payload.totalMin=increment(5);lastMinuteTick=now}
   try{await updateDoc(doc(db,"users",u.uid),payload)}catch(_){}
   try{if(sid)await updateDoc(doc(db,"sessions",sid),{end:now})}catch(_){}
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&started)beat(false)});
 
 // Strict Separation: Top Main Swatch vs Bottom Attached Documents
 const gid=l=>{
@@ -919,13 +997,48 @@ async function getPdfPageImages(im,maxPages=4){
   return pages;
 }
 
-async function load(){
-  const [fabSnap,listSnap]=await Promise.all([
-    getDocs(collection(db,"fabrics")),
-    getDoc(doc(db,"config","lists")).catch(()=>null)
+async function load({skipMetaRead=null}={}){
+  const u=auth.currentUser;
+  const cacheKey=u?("fabrics_"+u.uid):"";
+  const [metaSnap,listSnap,cached]=await Promise.all([
+    skipMetaRead?Promise.resolve(null):getDoc(doc(db,"config","catalogMeta")).catch(()=>null),
+    skipMetaRead?Promise.resolve(null):getDoc(doc(db,"config","lists")).catch(()=>null),
+    cacheKey?idbGet(cacheKey):Promise.resolve(null)
   ]);
-  all=fabSnap.docs.map(d=>({id:d.id,...d.data()}));
-  all.sort((a,b)=>String(a.ref).localeCompare(String(b.ref),undefined,{numeric:true}));
+  const meta=skipMetaRead||((metaSnap&&metaSnap.exists())?metaSnap.data():null);
+  const sevenDays=7*24*60*60*1000;
+  const cacheValid=cached&&Array.isArray(cached.records)&&cached.records.length>0&&(Date.now()-(cached.fullSyncAt||0)<sevenDays);
+
+  if(cacheValid&&meta){
+    const metaTs=meta.updatedAt||0;
+    if(cached.lastSyncAt>=metaTs){
+      all=cached.records;
+      lastSyncedTs=cached.lastSyncAt;
+    }else if(!meta.recentDeleted||meta.recentDeleted.length<40||(meta.oldestDeletedAt||0)<=cached.lastSyncAt){
+      const deltaSnap=await getDocs(query(collection(db,"fabrics"),where("updatedAt",">",cached.lastSyncAt)));
+      const map=new Map(cached.records.map(r=>[r.id,r]));
+      deltaSnap.docs.forEach(d=>map.set(d.id,{id:d.id,...d.data()}));
+      (meta.recentDeleted||[]).forEach(del=>{if(del.at>cached.lastSyncAt)map.delete(del.id)});
+      all=[...map.values()];
+      all.sort((a,b)=>String(a.ref).localeCompare(String(b.ref),undefined,{numeric:true}));
+      lastSyncedTs=metaTs;
+      await idbSet(cacheKey,{records:all,lastSyncAt:metaTs,fullSyncAt:cached.fullSyncAt||Date.now()});
+    }else{
+      const fabSnap=await getDocs(collection(db,"fabrics"));
+      all=fabSnap.docs.map(d=>({id:d.id,...d.data()}));
+      all.sort((a,b)=>String(a.ref).localeCompare(String(b.ref),undefined,{numeric:true}));
+      lastSyncedTs=metaTs;
+      await idbSet(cacheKey,{records:all,lastSyncAt:metaTs,fullSyncAt:Date.now()});
+    }
+  }else{
+    const fabSnap=await getDocs(collection(db,"fabrics"));
+    all=fabSnap.docs.map(d=>({id:d.id,...d.data()}));
+    all.sort((a,b)=>String(a.ref).localeCompare(String(b.ref),undefined,{numeric:true}));
+    const syncTs=meta?.updatedAt||Date.now();
+    lastSyncedTs=syncTs;
+    if(cacheKey)await idbSet(cacheKey,{records:all,lastSyncAt:syncTs,fullSyncAt:Date.now()});
+  }
+
   if(listSnap&&listSnap.exists()){
     const ld=listSnap.data();
     masterConfig.fabricTypes=Array.isArray(ld.fabricTypes)?ld.fabricTypes:[];
@@ -945,6 +1058,11 @@ async function load(){
   draw();
   renderNotifications();
 }
+$("#syncBtn").onclick=async()=>{
+  const b=$("#syncBtn");b.disabled=true;
+  try{await load();toast("Synced latest catalog updates")}
+  finally{b.disabled=false}
+};
 
 function canAccessRecord(r){
   const vis=r.visibility||"PUBLIC";
@@ -1050,7 +1168,8 @@ document.querySelectorAll(".dt-wrap input").forEach(el=>{
 document.querySelectorAll(".dt-clr").forEach(btn=>{
   btn.onclick=ev=>{ev.stopPropagation();const el=$(btn.dataset.clr);if(el){el.value="";syncDatePlaceholders();page=0;draw()}};
 });
-$("#q").oninput=()=>{page=0;draw()};
+let qTimer=null;
+$("#q").oninput=()=>{clearTimeout(qTimer);qTimer=setTimeout(()=>{page=0;draw()},220)};
 $("#qClr").onclick=()=>{$("#q").value="";page=0;draw()};
 ["#cat","#stt","#fMonth","#fDate","#activeBuyerSelect"].forEach(id=>$(id).onchange=()=>{syncDatePlaceholders();page=0;draw()});
 $("#rstFilter").onclick=()=>{$("#q").value="";$("#cat").value="";$("#stt").value="";$("#fMonth").value="";$("#fDate").value="";syncDatePlaceholders();page=0;draw();toast("All filters cleared")};
@@ -1595,7 +1714,7 @@ if("serviceWorker"in navigator){
 let deferredInstallPrompt=null;
 const isIos=/iphone|ipad|ipod/i.test(navigator.userAgent);
 const isStandalone=window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
-if(isIos&&!isStandalone)$("#installBtn").hidden=false;
+if(isStandalone)$("#installBtn").hidden=true;
 window.addEventListener("beforeinstallprompt",ev=>{
   ev.preventDefault();
   deferredInstallPrompt=ev;
