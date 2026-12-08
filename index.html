@@ -962,8 +962,8 @@ const dlUrl=im=>im.dataUrl?im.dataUrl:`https://drive.usercontent.google.com/down
 window.__imgErr=(el,id,w)=>{
   if(!el.dataset.fb&&id){el.dataset.fb="1";el.src=iuFallback(id,w)}
   else{
-    const fb=el.parentElement?.querySelector(".img-svg-fallback");
-    if(fb){el.style.display="none";fb.style.display="block"}
+    const box=el.closest(".it-media,.ref-visual,.exp-cat-media");
+    if(box){box.style.display="none"}
     else{el.style.display="none"}
   }
 };
@@ -1138,12 +1138,10 @@ function draw(){
         <div class="it-top"><span class="it-kicker">FABRIC DEVELOPMENT</span>${badge(r.devStatus)}</div>
         <h3 class="it-code">${e(r.ref)}</h3>
         <p class="it-sub">${e(subLine)}</p>
-        <div class="it-media">
-          ${sw
-            ?`<img src="${imgSrc(sw,540)}" alt="${e(r.ref)}" loading="lazy" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',540)"><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
-            :generateTechnicalKnitSketchSVG(r)}
+        ${sw?`<div class="it-media">
+          <img src="${imgSrc(sw,540)}" alt="${e(r.ref)}" loading="lazy" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',540)">
           <span class="it-wm">${e(wm)}</span>
-        </div>
+        </div>`:""}
         <div class="it-specs">
           <div class="it-spec-row"><span>Fabric Type</span><span>${e(r.category||r.fabrication||"—")}</span></div>
           <div class="it-spec-row"><span>Composition</span><span>${e(r.composition||"—")}</span></div>
@@ -1223,14 +1221,12 @@ function cardHtml(r){
     <h2 class="ref-code">${e(r.ref)}</h2>
     <p class="ref-sub">${e(sub)}</p>
 
-    <div class="ref-visual" data-open-lb="main" title="Double-click for Full-Screen Preview">
-      ${sw
-        ?`<img src="${imgSrc(sw,1000)}" alt="${e(r.ref)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',1000)"><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
-        :generateTechnicalKnitSketchSVG(r)}
+    ${sw?`<div class="ref-visual" data-open-lb="main" title="Double-click for Full-Screen Preview">
+      <img src="${imgSrc(sw,1000)}" alt="${e(r.ref)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',1000)">
       <span class="ref-wm">${e(wm)}</span>
       <span class="ref-fs-hint no-print"><i class="ti ti-arrows-maximize"></i>Full Screen</span>
-      ${sw?`<button type="button" class="ref-dl-pill no-print" data-dl-main="1" title="Download Swatch"><i class="ti ti-download"></i>Download</button>`:""}
-    </div>
+      <button type="button" class="ref-dl-pill no-print" data-dl-main="1" title="Download Swatch"><i class="ti ti-download"></i>Download</button>
+    </div>`:""}
 
     <h3 class="ref-sec-h">Fabric Design &amp; Technical Details</h3>
     <div class="ref-tbl-head"><div>Parameter</div><div>Value</div></div>
@@ -1309,9 +1305,10 @@ async function openLightbox(idx){
   lbZoomed=false;$("#lightboxContent").classList.remove("zoomed");
   const sw=getMainSwatch(curRec),docs=getAttachedDocs(curRec);
   const im=(idx==="main")?sw:docs[+idx];
-  $("#lightboxTitle").textContent=`${curRec.ref} — ${im?im.name:"Technical Knit Sketch"}`;
+  if(!im)return;
+  $("#lightboxTitle").textContent=`${curRec.ref} — ${im.name||"Main Swatch"}`;
   $("#lightboxSubtitle").textContent=`${curRec.category||curRec.fabrication||"Fabric"} | ${curRec.composition||""} | ${curRec.gsm||""} GSM`;
-  if(im&&isPdf(im)){
+  if(isPdf(im)){
     $("#lightboxContent").innerHTML=`<div style="color:#94a3b8;padding:30px">Rendering PDF pages...</div>`;
     const dlg=$("#lightboxModal");if(!dlg.open)dlg.showModal();
     const pages=await getPdfPageImages(im,6);
@@ -1320,11 +1317,8 @@ async function openLightbox(idx){
     }else if(im.id){
       $("#lightboxContent").innerHTML=`<iframe src="https://drive.google.com/file/d/${im.id}/preview" style="width:100%;max-width:960px;height:82vh;border-radius:14px;border:1px solid #334155;background:#fff"></iframe>`;
     }
-  }else if(im){
-    $("#lightboxContent").innerHTML=`<img src="${imgSrc(im,1600)}" alt="${e(curRec.ref)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(im.id)}',1600)"><div class="img-svg-fallback" style="display:none;width:100%;max-width:900px;aspect-ratio:16/9;background:#fff;border-radius:16px;overflow:hidden">${generateTechnicalKnitSketchSVG(curRec)}</div>`;
-    const dlg=$("#lightboxModal");if(!dlg.open)dlg.showModal();
   }else{
-    $("#lightboxContent").innerHTML=`<div style="width:100%;max-width:900px;aspect-ratio:16/9;background:#fff;border-radius:16px;overflow:hidden">${generateTechnicalKnitSketchSVG(curRec)}</div>`;
+    $("#lightboxContent").innerHTML=`<img src="${imgSrc(im,1600)}" alt="${e(curRec.ref)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(im.id)}',1600)">`;
     const dlg=$("#lightboxModal");if(!dlg.open)dlg.showModal();
   }
   $("#lbStage").scrollTop=0;
@@ -1413,8 +1407,7 @@ async function resolveVisualForCanvas(r,sw,w=1201){
     const d=await fetchImageDataUrl(sw.id,w);
     if(d)return{src:d};
   }
-  const png=await svgToPngDataUrl(generateTechnicalKnitSketchSVG(r,true),920,440);
-  return{src:png};
+  return{src:null};
 }
 
 async function captureStage(html,widthPx){
@@ -1462,13 +1455,13 @@ async function buildSpecPages(r,{forPrint=false}={}){
   const totalPages=1+docVisuals.length;
 
   let mainVisualHtml="";
-  if(forPrint){
-    mainVisualHtml=sw
-      ?`<img src="${imgSrc(sw,1200)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',1200)" alt=""><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
-      :generateTechnicalKnitSketchSVG(r);
-  }else{
-    const vis=await resolveVisualForCanvas(r,sw,1201);
-    mainVisualHtml=vis.src?`<img src="${vis.src}" alt="">`:generateTechnicalKnitSketchSVG(r);
+  if(sw){
+    if(forPrint){
+      mainVisualHtml=`<img src="${imgSrc(sw,1200)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',1200)" alt="">`;
+    }else{
+      const vis=await resolveVisualForCanvas(r,sw,1201);
+      mainVisualHtml=vis.src?`<img src="${vis.src}" alt="">`:"";
+    }
   }
 
   const page1Html=`<div class="exp-a4-page ${forPrint?"print-page":""}" style="width:${forPrint?"100%;max-width:740px;margin:0 auto":"760px"};padding:${forPrint?"6px":"18px 22px"}">
@@ -1494,10 +1487,10 @@ async function buildSpecPages(r,{forPrint=false}={}){
       <h2 class="ref-code" style="font-size:23px;margin-top:4px">${e(r.ref)}</h2>
       <p class="ref-sub" style="font-size:12px">${e(sub)}</p>
 
-      <div class="ref-visual" style="cursor:default;margin-top:10px;max-height:255px">
+      ${mainVisualHtml?`<div class="ref-visual" style="cursor:default;margin-top:10px;max-height:255px">
         ${mainVisualHtml}
         <span class="ref-wm">${e(wm)}</span>
-      </div>
+      </div>`:""}
 
       <h3 class="ref-sec-h" style="margin:14px 0 6px;font-size:13.5px">Fabric Design &amp; Technical Details</h3>
       <div class="ref-tbl-head" style="font-size:11px;padding-bottom:5px"><div>Parameter</div><div>Value</div></div>
@@ -1593,13 +1586,13 @@ async function buildCatalogPageHtml(rows,pgNum,pgTot,{forPrint=false}={}){
   for(const r of rows){
     const sw=getMainSwatch(r);
     let visualHtml="";
-    if(forPrint){
-      visualHtml=sw
-        ?`<img src="${imgSrc(sw,540)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',540)" alt=""><div class="img-svg-fallback" style="display:none;width:100%;height:100%">${generateTechnicalKnitSketchSVG(r)}</div>`
-        :generateTechnicalKnitSketchSVG(r);
-    }else{
-      const vis=await resolveVisualForCanvas(r,sw,541);
-      visualHtml=vis.src?`<img src="${vis.src}" alt="">`:generateTechnicalKnitSketchSVG(r);
+    if(sw){
+      if(forPrint){
+        visualHtml=`<img src="${imgSrc(sw,540)}" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',540)" alt="">`;
+      }else{
+        const vis=await resolveVisualForCanvas(r,sw,541);
+        visualHtml=vis.src?`<img src="${vis.src}" alt="">`:"";
+      }
     }
     items.push({r,visualHtml});
   }
@@ -1627,10 +1620,10 @@ async function buildCatalogPageHtml(rows,pgNum,pgTot,{forPrint=false}={}){
             ${badge(r.devStatus)}
           </div>
           <div style="font-size:10.5px;color:#64748b">${e(sub||r.category||"General")}</div>
-          <div class="exp-cat-media">
+          ${visualHtml?`<div class="exp-cat-media">
             ${visualHtml}
             <span class="exp-cat-wm">${e(wm)}</span>
-          </div>
+          </div>`:""}
           <table>
             <tr><td>Fabric Type</td><td>${e(r.category||r.fabrication||"—")}</td></tr>
             <tr><td>Composition</td><td>${e(r.composition||"—")}</td></tr>
