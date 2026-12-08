@@ -296,7 +296,7 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
 .exp-sheet{background:#fff;color:#0f172a;font-family:"Inter","Noto Sans Bengali",system-ui,sans-serif;box-sizing:border-box}
 .exp-cat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:14px}
 .exp-cat-card{border:1px solid #cbd5e1;border-radius:16px;padding:14px;background:#fff;break-inside:avoid}
-.exp-cat-media{position:relative;border-radius:11px;overflow:hidden;border:1px solid #e2e8f0;height:142px;margin:8px 0;background:#f8fafc}
+.exp-cat-media{position:relative;border-radius:11px;overflow:hidden;border:1px solid #e2e8f0;aspect-ratio:16/10;margin:8px 0;background:#f8fafc}
 .exp-cat-media img{width:100%;height:100%;object-fit:cover;display:block}
 .exp-cat-wm{position:absolute;left:8px;bottom:8px;background:rgba(15,23,42,.75);color:#fff;font-size:9.5px;font-weight:600;padding:2px 8px;border-radius:99px}
 .exp-cat-card table{width:100%;border-collapse:collapse;font-size:11px}
@@ -1487,7 +1487,7 @@ async function buildSpecPages(r,{forPrint=false}={}){
       <h2 class="ref-code" style="font-size:23px;margin-top:4px">${e(r.ref)}</h2>
       <p class="ref-sub" style="font-size:12px">${e(sub)}</p>
 
-      ${mainVisualHtml?`<div class="ref-visual" style="cursor:default;margin-top:10px;max-height:255px">
+      ${mainVisualHtml?`<div class="ref-visual" style="cursor:default;margin:10px auto 0;width:100%;max-width:432px;aspect-ratio:16/10">
         ${mainVisualHtml}
         <span class="ref-wm">${e(wm)}</span>
       </div>`:""}
