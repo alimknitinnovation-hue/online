@@ -364,6 +364,7 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
   .ref-card{padding:16px 14px;border-radius:18px}
   .ref-code{font-size:22px}
   .ref-tbl-head,.ref-tbl-rows .ref-row{grid-template-columns:44% 56%;font-size:12.5px}
+  .ref-tbl-rows .ref-row{grid-template-columns:44% 56%!important}
   .ref-doc-preview img,.ref-doc-preview canvas{max-height:240px}
 }
 </style>
@@ -497,6 +498,7 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
             <label for="stt">Dev Status</label>
             <select id="stt"></select>
           </div>
+          <div id="userFabricDynamicFilters" style="display:contents"></div>
         </div>
         <div id="userDatabaseFilters" style="display:contents" hidden></div>
       </div>
@@ -605,7 +607,7 @@ const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clea
 let all=[],page=0,started=false,sid=null,hb=null,uname="",assignedBuyer="",lastMinuteTick=0,unsubMeta=null,lastSyncedTs=0;
 let userDatabases=[{id:"fabric",name:"Fabric Database",builtin:true,columns:[]}],userDatabaseAccess="all",activeUserDatabaseId="fabric",genericRecords=[];
 let unsubMaintenance=null,unsubUserProfile=null,unsubDatabaseRegistry=null,accessSignOutPending=false,loginNotice="";
-let masterConfig={fabricTypes:[],statuses:[],buyers:[],customFields:[]};
+let masterConfig={fabricTypes:[],statuses:[],buyers:[],customFields:[],fabricColumns:[]};
 const PER=24;
 const imgCache=new Map();
 const pdfPagesCache=new Map();
@@ -636,6 +638,24 @@ function accessibleUserDatabases(){
 function activeUserDatabase(){
   return userDatabases.find(database=>database.id===activeUserDatabaseId);
 }
+function userOrderedColumns(columns=[]){
+  return columns.map((column,index)=>({column,index}))
+    .sort((a,b)=>{
+      const aOrder=Number.isFinite(a.column.displayOrder)?a.column.displayOrder:a.index;
+      const bOrder=Number.isFinite(b.column.displayOrder)?b.column.displayOrder:b.index;
+      return aOrder-bOrder||a.index-b.index;
+    }).map(item=>item.column);
+}
+function userIdentifierColumn(database){
+  const columns=userOrderedColumns(database?.columns||[]).filter(column=>column.archived!==true);
+  return columns.find(column=>column.id===database?.identifierColumnId)||null;
+}
+function userColumnFilterMatches(value,search,exact){
+  const values=Array.isArray(value)?value:[value];
+  return exact
+    ?values.some(item=>String(item??"").trim().toLowerCase()===search)
+    :values.map(item=>String(item??"")).join(" ").toLowerCase().includes(search);
+}
 function setUserDatabaseRegistry(data){
   const saved=Array.isArray(data?.databases)?data.databases:[];
   const custom=saved.filter(database=>database&&database.id&&database.id!=="fabric")
@@ -644,12 +664,43 @@ function setUserDatabaseRegistry(data){
 }
 function renderUserDatabaseFilters(database){
   const box=$("#userDatabaseFilters");
-  const columns=(database?.columns||[]).filter(column=>column.archived!==true&&column.filterable!==false);
+  const previous=Object.fromEntries([...box.querySelectorAll("[data-user-db-filter]")].map(input=>[input.dataset.userDbFilter,input.value]));
+  const columns=userOrderedColumns(database?.columns||[]).filter(column=>column.archived!==true&&column.filterable===true);
   box.innerHTML=columns.map(column=>{
     const type=["date","number"].includes(column.type)?column.type:"text";
-    return `<div class="fg-field"><label for="userDbFilter_${e(column.id)}">${e(column.label)}</label><input id="userDbFilter_${e(column.id)}" data-user-db-filter="${e(column.id)}" type="${type}" placeholder="Filter ${e(column.label)}..."></div>`;
+    if(column.filterDropdown){
+      const values=[...new Set(genericRecords.flatMap(record=>{
+        const value=record.values?.[column.id];
+        return (Array.isArray(value)?value:[value]).map(item=>String(item??"").trim()).filter(Boolean);
+      }))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"}));
+      return `<div class="fg-field"><label for="userDbFilter_${e(column.id)}">${e(column.label)}</label><select id="userDbFilter_${e(column.id)}" data-user-db-filter="${e(column.id)}"><option value="">All ${e(column.label)}</option>${values.map(value=>`<option value="${e(value)}" ${previous[column.id]===value?"selected":""}>${e(value)}</option>`).join("")}</select></div>`;
+    }
+    return `<div class="fg-field"><label for="userDbFilter_${e(column.id)}">${e(column.label)}</label><input id="userDbFilter_${e(column.id)}" data-user-db-filter="${e(column.id)}" type="${type}" value="${e(previous[column.id]||"")}" placeholder="Filter ${e(column.label)}..."></div>`;
   }).join("");
   box.hidden=!columns.length;
+}
+function renderUserFabricFilters(){
+  const box=$("#userFabricDynamicFilters");
+  if(!box)return;
+  const previous=Object.fromEntries([...box.querySelectorAll("[data-user-fabric-filter]")].map(input=>[input.dataset.userFabricFilter,input.value]));
+  const columns=[
+    ...userOrderedColumns(masterConfig.fabricColumns||[])
+      .filter(column=>column.archived!==true&&!["ref","date","devStatus"].includes(column.id)&&column.filterable===true),
+    ...masterConfig.customFields.filter(column=>column.filterable===true)
+  ];
+  box.innerHTML=columns.map(column=>{
+    const type=["date","number"].includes(column.type)?column.type:"text";
+    if(column.filterDropdown){
+      const values=[...new Set(all.flatMap(record=>{
+        const value=column.id==="fabrication"
+          ?record.fabricColumns?.[column.id]??record[column.id]??record.category
+          :record.fabricColumns?.[column.id]??record[column.id]??record.customValues?.[column.id];
+        return (Array.isArray(value)?value:[value]).map(item=>String(item??"").trim()).filter(Boolean);
+      }))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"}));
+      return `<div class="fg-field"><label for="userFabricFilter_${e(column.id)}">${e(column.label)}</label><select id="userFabricFilter_${e(column.id)}" data-user-fabric-filter="${e(column.id)}"><option value="">All ${e(column.label)}</option>${values.map(value=>`<option value="${e(value)}" ${previous[column.id]===value?"selected":""}>${e(value)}</option>`).join("")}</select></div>`;
+    }
+    return `<div class="fg-field"><label for="userFabricFilter_${e(column.id)}">${e(column.label)}</label><input id="userFabricFilter_${e(column.id)}" data-user-fabric-filter="${e(column.id)}" type="${type}" value="${e(previous[column.id]||"")}" placeholder="Filter ${e(column.label)}..."></div>`;
+  }).join("");
 }
 function renderUserDatabaseSwitcher(){
   const choices=accessibleUserDatabases();
@@ -1262,6 +1313,7 @@ async function load({skipMetaRead=null}={}){
     masterConfig.statuses=Array.isArray(ld.statuses)?ld.statuses:[];
     masterConfig.buyers=Array.isArray(ld.buyers)?ld.buyers:[];
     masterConfig.customFields=Array.isArray(ld.customFields)?ld.customFields:[];
+    masterConfig.fabricColumns=Array.isArray(ld.fabricColumns)?ld.fabricColumns:[];
   }
   const types=[...new Set([...masterConfig.fabricTypes,...all.map(r=>r.category||r.fabrication).filter(Boolean)])].sort();
   const sts=[...new Set([...masterConfig.statuses,...all.map(r=>r.devStatus).filter(Boolean)])];
@@ -1293,11 +1345,18 @@ function canAccessRecord(r){
 
 function filtered(){
   const q=$("#q").value.trim().toLowerCase(),c=$("#cat").value,s=$("#stt").value,m=$("#fMonth").value,dt=$("#fDate").value;
-  const activeCount=[q,c,s,m,dt].filter(Boolean).length;
+  const fabricFilters=[...$("#userFabricDynamicFilters").querySelectorAll("[data-user-fabric-filter]")]
+    .map(input=>({
+      id:input.dataset.userFabricFilter,
+      value:input.value.trim().toLowerCase(),
+      exact:(masterConfig.fabricColumns.find(column=>column.id===input.dataset.userFabricFilter)||masterConfig.customFields.find(column=>column.id===input.dataset.userFabricFilter))?.filterDropdown===true
+    })).filter(filter=>filter.value);
+  const activeCount=[q,c,s,m,dt].filter(Boolean).length+fabricFilters.length;
   $("#qClr").style.display=q?"block":"none";
   $("#rstFilter").hidden=!activeCount;
   $("#mobFilterCount").textContent=activeCount?`(${activeCount})`:"";
   [["#q",q],["#cat",c],["#stt",s],["#fMonth",m],["#fDate",dt]].forEach(([el,v])=>$(el)?.classList.toggle("filter-active",!!v));
+  $("#userFabricDynamicFilters").querySelectorAll("[data-user-fabric-filter]").forEach(input=>input.classList.toggle("filter-active",!!input.value.trim()));
   return all.filter(r=>{
     if(!canAccessRecord(r))return false;
     const typeVal=r.category||r.fabrication||"";
@@ -1306,6 +1365,16 @@ function filtered(){
     if(s&&r.devStatus!==s)return false;
     if(m&&!iso.startsWith(m))return false;
     if(dt&&iso!==dt)return false;
+    for(const filter of fabricFilters){
+      const column=masterConfig.fabricColumns.find(item=>item.id===filter.id)||masterConfig.customFields.find(item=>item.id===filter.id);
+      if(!column)return false;
+      const value=masterConfig.customFields.some(item=>item.id===filter.id)
+        ?r.customValues?.[column.id]
+        :column.id==="fabrication"
+        ?r.fabricColumns?.[column.id]??r[column.id]??r.category
+        :r.fabricColumns?.[column.id]??r[column.id]??r.customValues?.[column.id];
+      if(!userColumnFilterMatches(value,filter.value,filter.exact))return false;
+    }
     if(q){
       const customTxt=Object.values(r.customValues||{}).join(" ");
       const hay=(Object.values(r).join(" ")+" "+customTxt).toLowerCase();
@@ -1317,9 +1386,14 @@ function filtered(){
 
 function filteredGenericUserRecords(){
   const query=$("#q").value.trim().toLowerCase();
+  const database=activeUserDatabase();
   const filters=[...$("#userDatabaseFilters").querySelectorAll("[data-user-db-filter]")]
-    .map(input=>[input.dataset.userDbFilter,input.value.trim().toLowerCase()])
-    .filter(([,value])=>value);
+    .map(input=>({
+      id:input.dataset.userDbFilter,
+      value:input.value.trim().toLowerCase(),
+      exact:database?.columns.find(column=>column.id===input.dataset.userDbFilter)?.filterDropdown===true
+    }))
+    .filter(filter=>filter.value);
   $("#qClr").style.display=query?"block":"none";
   const activeCount=filters.length+(query?1:0);
   $("#rstFilter").hidden=!activeCount;
@@ -1327,11 +1401,12 @@ function filteredGenericUserRecords(){
   return genericRecords.filter(record=>{
     const values=record.values||{};
     const hay=Object.values(values).map(value=>String(value??"")).join(" ").toLowerCase();
-    return (!query||hay.includes(query))&&filters.every(([id,value])=>String(values[id]??"").toLowerCase().includes(value));
+    return (!query||hay.includes(query))&&filters.every(({id,value,exact})=>userColumnFilterMatches(values[id],value,exact));
   });
 }
 function drawGenericUserDatabase(){
-  const database=activeUserDatabase(),columns=(database?.columns||[]).filter(column=>column.archived!==true);
+  const database=activeUserDatabase(),columns=userOrderedColumns(database?.columns||[]).filter(column=>column.archived!==true);
+  renderUserDatabaseFilters(database);
   const rows=filteredGenericUserRecords(),n=Math.max(1,Math.ceil(rows.length/PER));page=Math.min(page,n-1);
   const start=page*PER,slice=rows.slice(start,start+PER);
   $("#cnt").textContent=`${rows.length} record${rows.length===1?"":"s"}`;
@@ -1344,10 +1419,11 @@ function drawGenericUserDatabase(){
   }
   $("#grid").innerHTML=slice.map(record=>{
     const sw=getMainSwatch(record),docs=getAttachedDocs(record);
-    const firstValue=columns.length?record.values?.[columns[0].id]:null;
+    const identifier=userIdentifierColumn(database);
+    const firstValue=identifier?record.values?.[identifier.id]:null;
     const title=firstValue===undefined||firstValue===null||String(firstValue).trim()===""
       ?record.id:String(firstValue);
-    const summary=columns.slice(1,4).map(column=>{
+    const summary=columns.filter(column=>column.id!==identifier?.id).slice(0,3).map(column=>{
       const value=record.values?.[column.id];
       return value==null||value===""?"":`${column.label}: ${Array.isArray(value)?value.join(", "):value}`;
     }).filter(Boolean).join(" · ");
@@ -1363,6 +1439,7 @@ function draw(){
     drawGenericUserDatabase();
     return;
   }
+  renderUserFabricFilters();
   const accessible=all.filter(canAccessRecord);
   const rows=filtered(),n=Math.max(1,Math.ceil(rows.length/PER));page=Math.min(page,n-1);
   const start=page*PER,slice=rows.slice(start,start+PER);
@@ -1442,9 +1519,11 @@ $("#userDatabaseSelect").onchange=async ev=>{
   catch(error){console.error("Selected database could not be loaded",error);toast("Database could not be loaded: "+error.message)}
 };
 $("#userDatabaseFilters").addEventListener("input",()=>{page=0;draw()});
+$("#userFabricDynamicFilters").addEventListener("input",()=>{page=0;draw()});
 $("#rstFilter").onclick=()=>{
   $("#q").value="";$("#cat").value="";$("#stt").value="";$("#fMonth").value="";$("#fDate").value="";
   $("#userDatabaseFilters").querySelectorAll("[data-user-db-filter]").forEach(input=>input.value="");
+  $("#userFabricDynamicFilters").querySelectorAll("[data-user-fabric-filter]").forEach(input=>input.value="");
   syncDatePlaceholders();page=0;draw();toast("All filters cleared");
 };
 $("#prev").onclick=()=>{page=Math.max(0,page-1);draw()};
@@ -1460,31 +1539,28 @@ $("#lbZoom").onclick=()=>{lbZoomed=!lbZoomed;$("#lightboxContent").classList.tog
 
 function buildSpecRows(r){
   if(Array.isArray(r.genericColumns)){
-    return r.genericColumns.map(column=>[column.label,r.genericValues?.[column.id]])
+    return r.genericColumns.map(column=>[column.label,r.genericValues?.[column.id],column.width])
       .filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()!=="")
-      .map(([label,value])=>[label,Array.isArray(value)?value.join(", "):String(value)]);
+      .map(([label,value,width])=>[label,Array.isArray(value)?value.join(", "):String(value),width]);
   }
-  const rows=[
-    ["Fabric Type",r.category||r.fabrication],
-    ["Fabrication",r.fabrication&&r.category&&r.fabrication!==r.category?r.fabrication:""],
-    ["Style / Batch No",(r.styleNo||r.batchNo)?`${r.styleNo||"-"} / ${r.batchNo||"-"}`:""],
-    ["Composition",r.composition],
-    ["Yarn Count",r.yarn],
-    ["GSM",r.gsm],
-    ["Gauge & Dia",r.gauge],
-    ["Stitch Length",r.sl],
-    ["Shrinkage (L × W × S)",fmtShrink(r)],
-    ["Color",r.color],
-    ["Control No.",r.control],
-    ["Hanger Copy",r.hanger],
-    ["Buyer / Development",r.buyer],
-    ["Remarks / Old Ref No.",r.remarks]
-  ];
+  const configured=userOrderedColumns(masterConfig.fabricColumns||[]).filter(column=>column.archived!==true&&column.id!=="ref");
+  const configuredIds=new Set(configured.map(column=>column.id));
+  const rows=configured.map(column=>{
+    let value=r.fabricColumns?.[column.id]??r[column.id]??r.customValues?.[column.id];
+    if(column.id==="fabrication")value=r.fabrication;
+    if(column.id==="shrinkage")value=r.shrinkage||fmtShrink(r);
+    return [column.label,value,column.width];
+  });
+  if(r.category)rows.push(["Fabric Type",r.category]);
+  if(r.styleNo||r.batchNo)rows.push(["Style / Batch No",`${r.styleNo||"-"} / ${r.batchNo||"-"}`]);
+  if(!configuredIds.has("shrinkage")&&!configuredIds.has("l")&&!configuredIds.has("w")&&!configuredIds.has("sp")){
+    rows.push(["Shrinkage (L × W × S)",fmtShrink(r)]);
+  }
   masterConfig.customFields.forEach(cf=>{
     const v=r.customValues&&r.customValues[cf.id];
     if(v)rows.push([cf.label,v]);
   });
-  return rows.filter(([,v])=>v&&String(v).trim()!=="");
+  return rows.filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()!=="");
 }
 
 function cardHtml(r){
@@ -1516,7 +1592,7 @@ function cardHtml(r){
     <h3 class="ref-sec-h">${generic?"Database Record Details":"Fabric Design &amp; Technical Details"}</h3>
     <div class="ref-tbl-head"><div>Parameter</div><div>Value</div></div>
     <div class="ref-tbl-rows">
-      ${rows.map(([k,v])=>`<div class="ref-row"><div class="ref-k">${e(k)}</div><div class="ref-v">${e(v)}</div></div>`).join("")}
+      ${rows.map(([k,v,width])=>`<div class="ref-row" ${Number.isFinite(Number(width))&&Number(width)>=70&&Number(width)<=600?`style="grid-template-columns:minmax(0,${Math.min(Number(width),240)}px) minmax(0,1fr)"`:""}><div class="ref-k">${e(k)}</div><div class="ref-v">${e(v)}</div></div>`).join("")}
     </div>
 
     ${docs.length?`<div class="ref-docs-wrap">
@@ -1589,8 +1665,9 @@ function openGenericUserRecord(recordId){
   const record=genericRecords.find(item=>item.id===recordId);
   const database=activeUserDatabase();
   if(!record||!database)return;
-  const columns=(database.columns||[]).filter(column=>column.archived!==true);
-  const firstValue=columns.length?record.values?.[columns[0].id]:null;
+  const columns=userOrderedColumns(database.columns||[]).filter(column=>column.archived!==true);
+  const identifier=userIdentifierColumn(database);
+  const firstValue=identifier?record.values?.[identifier.id]:null;
   const title=firstValue===undefined||firstValue===null||String(firstValue).trim()===""
     ?record.id:String(firstValue);
   curRec={
