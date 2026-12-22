@@ -614,6 +614,21 @@ const pdfPagesCache=new Map();
 const MAINTENANCE_MESSAGE="রক্ষণাবেক্ষণের কাজ চলছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।";
 const DEFAULT_USER_BLOCK_MESSAGE="আপনার অ্যাকাউন্টটি সাময়িকভাবে বন্ধ রাখা হয়েছে। বিস্তারিত জানতে Admin-এর সঙ্গে যোগাযোগ করুন।";
 const userBlockMessage=value=>String(value??"").trim()||DEFAULT_USER_BLOCK_MESSAGE;
+function catalogAuthErrorMessage(error){
+  switch(error?.code){
+    case "auth/invalid-email":return "Email ঠিকভাবে লিখুন।";
+    case "auth/user-not-found":return "এই email-এর Firebase Authentication account পাওয়া যায়নি। Admin-কে account তৈরি করতে বলুন।";
+    case "auth/wrong-password":
+    case "auth/invalid-credential":
+    case "auth/invalid-login-credentials":return "Email বা password ভুল। Password reset করতে Admin-এর password reset link ব্যবহার করুন।";
+    case "auth/user-disabled":return "Firebase Authentication accountটি Disabled আছে। Admin Firebase Console থেকে Enable করুন।";
+    case "auth/too-many-requests":return "অনেকবার চেষ্টা হয়েছে। কিছুক্ষণ অপেক্ষা করুন অথবা Password reset দিন।";
+    case "auth/network-request-failed":return "ইন্টারনেট সংযোগ সমস্যার কারণে login করা যায়নি। সংযোগ পরীক্ষা করে retry করুন।";
+    case "auth/operation-not-allowed":return "Firebase-তে Email/Password sign-in বন্ধ আছে। Firebase Console থেকে enable করুন।";
+    case "auth/unauthorized-domain":return "এই website address Firebase Authorized Domains-এ নেই। Firebase Console থেকে domain add করুন।";
+    default:return `Login failed (${error?.code||"unknown"}). ইন্টারনেট ও account status পরীক্ষা করুন।`;
+  }
+}
 function setLoginNotice(message=""){
   loginNotice=message;
   const alert=$("#maintenanceAlert");
@@ -1021,7 +1036,7 @@ $("#loginForm").onsubmit=async ev=>{
     return;
   }
   try{await signInWithEmailAndPassword(auth,$("#em").value.trim(),$("#pw").value)}
-  catch(error){console.error("Catalog sign-in failed",error);$("#lerr").textContent="Invalid email or password."}
+  catch(error){console.error("Catalog sign-in failed",error);$("#lerr").textContent=catalogAuthErrorMessage(error)}
   finally{btn.disabled=false;btn.innerHTML='<i class="ti ti-login"></i>Sign In to Catalog'}
 };
 $("#out").onclick=async()=>{
@@ -1132,6 +1147,8 @@ onAuthStateChanged(auth,async u=>{
     const error=_;
     console.error("Catalog access initialization failed",error);
     if(error.message==="Disabled")setLoginNotice(loginNotice||DEFAULT_USER_BLOCK_MESSAGE);
+    else if(error.message==="User profile not found")setLoginNotice("এই Firebase account-এর জন্য User profile পাওয়া যায়নি। Admin-কে profile তৈরি করতে বলুন।");
+    else if(error.code==="permission-denied")setLoginNotice("Firestore permission denied। Admin কে Rules publish এবং database permission check করতে বলুন।");
     else setLoginNotice(error.message==="No database access is assigned to this account."
       ?"আপনার জন্য কোনো ডাটাবেজ অনুমোদিত নেই। Admin-এর সঙ্গে যোগাযোগ করুন।"
       :"প্রবেশাধিকার যাচাই করা যায়নি। ইন্টারনেট বা Admin-এর সঙ্গে যোগাযোগ করুন।");
