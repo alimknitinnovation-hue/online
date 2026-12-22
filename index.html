@@ -392,6 +392,7 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
         <button type="button" class="pw-toggle" id="pwToggle" aria-label="Toggle password"><i class="ti ti-eye"></i></button>
       </div>
     </div>
+    <div id="maintenanceAlert" role="alert" hidden style="margin:0 0 12px;padding:12px;border:1px solid #f59e0b;border-radius:12px;background:#fffbeb;color:#92400e;font-size:14px;font-weight:700;line-height:1.55"></div>
     <button class="b primary" id="go" type="submit" style="width:100%;padding:11px"><i class="ti ti-login"></i>Sign In to Catalog</button>
     <p id="lerr" style="color:var(--bad);font-size:12.5px;margin:10px 0 0;min-height:18px"></p>
   </form>
@@ -429,7 +430,7 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
   </header>
 
   <div class="wrap">
-    <div class="stg noprint">
+    <div class="stg noprint" id="catalogStats">
       <div class="st"><div><div class="st-lbl">Visible Fabrics</div><div class="st-val num" id="sTot">0</div></div><div class="st-ico"><i class="ti ti-layers-subtract"></i></div></div>
       <div class="st s-em"><div><div class="st-lbl">Fabric Types</div><div class="st-val num" id="sCat">0</div></div><div class="st-ico"><i class="ti ti-category"></i></div></div>
       <div class="st s-sky"><div><div class="st-lbl">Completed</div><div class="st-val num" id="sDone">0</div></div><div class="st-ico"><i class="ti ti-circle-check"></i></div></div>
@@ -445,8 +446,13 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
       <div class="showroom-hd">
         <div>
           <span class="portal-pill" style="margin-bottom:5px">BUYER &amp; STAFF SHOWROOM</span>
-          <h2 style="margin:0;font-size:18px;font-weight:800">Fabric Development Catalog</h2>
+          <h2 id="catalogHeading" style="margin:0;font-size:18px;font-weight:800">Fabric Development Catalog</h2>
           <p id="buyerSubtitle" style="margin:2px 0 0;font-size:12px;color:var(--mute)">Viewing authorized fabric developments from ALIM KNIT (BD) LTD.</p>
+          <p id="databaseAccessSummary" style="margin:5px 0 0;font-size:11.5px;color:var(--mute)"></p>
+        </div>
+        <div class="viewer-box" id="databaseViewerBox" hidden>
+          <label for="userDatabaseSelect">Your databases:</label>
+          <select id="userDatabaseSelect" aria-label="Choose one of your permitted databases"></select>
         </div>
         <div class="viewer-box" id="viewerBox">
           <label for="activeBuyerSelect">Viewing As:</label>
@@ -466,30 +472,33 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
             <button type="button" class="search-clear" id="qClr" aria-label="Clear search"><i class="ti ti-x"></i></button>
           </div>
         </div>
-        <div class="fg-field">
-          <label for="fMonth">Month-wise Filter</label>
-          <div class="dt-wrap">
-            <input id="fMonth" type="month" class="is-empty" aria-label="Month-wise Filter">
-            <span class="dt-ph">Month, Year</span>
-            <button type="button" class="dt-clr" data-clr="#fMonth" aria-label="Clear month">&times;</button>
+        <div id="fabricUserFilters" style="display:contents">
+          <div class="fg-field">
+            <label for="fMonth">Month-wise Filter</label>
+            <div class="dt-wrap">
+              <input id="fMonth" type="month" class="is-empty" aria-label="Month-wise Filter">
+              <span class="dt-ph">Month, Year</span>
+              <button type="button" class="dt-clr" data-clr="#fMonth" aria-label="Clear month">&times;</button>
+            </div>
+          </div>
+          <div class="fg-field">
+            <label for="fDate">Date-wise Filter</label>
+            <div class="dt-wrap">
+              <input id="fDate" type="date" class="is-empty" aria-label="Date-wise Filter">
+              <span class="dt-ph">DD / MM / YYYY</span>
+              <button type="button" class="dt-clr" data-clr="#fDate" aria-label="Clear date">&times;</button>
+            </div>
+          </div>
+          <div class="fg-field">
+            <label for="cat">Fabric Type</label>
+            <select id="cat"></select>
+          </div>
+          <div class="fg-field">
+            <label for="stt">Dev Status</label>
+            <select id="stt"></select>
           </div>
         </div>
-        <div class="fg-field">
-          <label for="fDate">Date-wise Filter</label>
-          <div class="dt-wrap">
-            <input id="fDate" type="date" class="is-empty" aria-label="Date-wise Filter">
-            <span class="dt-ph">DD / MM / YYYY</span>
-            <button type="button" class="dt-clr" data-clr="#fDate" aria-label="Clear date">&times;</button>
-          </div>
-        </div>
-        <div class="fg-field">
-          <label for="cat">Fabric Type</label>
-          <select id="cat"></select>
-        </div>
-        <div class="fg-field">
-          <label for="stt">Dev Status</label>
-          <select id="stt"></select>
-        </div>
+        <div id="userDatabaseFilters" style="display:contents" hidden></div>
       </div>
 
       <div class="filter-actions">
@@ -594,10 +603,119 @@ const safeName=s=>String(s||"export").replace(/[\\/:*?"<>|]+/g,"_").trim()||"exp
 const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",4500)};
 
 let all=[],page=0,started=false,sid=null,hb=null,uname="",assignedBuyer="",lastMinuteTick=0,unsubMeta=null,lastSyncedTs=0;
+let userDatabases=[{id:"fabric",name:"Fabric Database",builtin:true,columns:[]}],userDatabaseAccess="all",activeUserDatabaseId="fabric",genericRecords=[];
+let unsubMaintenance=null,unsubUserProfile=null,unsubDatabaseRegistry=null,accessSignOutPending=false,loginNotice="";
 let masterConfig={fabricTypes:[],statuses:[],buyers:[],customFields:[]};
 const PER=24;
 const imgCache=new Map();
 const pdfPagesCache=new Map();
+const MAINTENANCE_MESSAGE="রক্ষণাবেক্ষণের কাজ চলছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।";
+const DEFAULT_USER_BLOCK_MESSAGE="আপনার অ্যাকাউন্টটি সাময়িকভাবে বন্ধ রাখা হয়েছে। বিস্তারিত জানতে Admin-এর সঙ্গে যোগাযোগ করুন।";
+const userBlockMessage=value=>String(value??"").trim()||DEFAULT_USER_BLOCK_MESSAGE;
+function setLoginNotice(message=""){
+  loginNotice=message;
+  const alert=$("#maintenanceAlert");
+  alert.textContent=message;
+  alert.hidden=!message;
+}
+async function maintenanceIsEnabled(){
+  const snap=await getDoc(doc(db,"config","maintenance"));
+  return snap.exists()&&snap.data().enabled===true;
+}
+function applyUserDatabaseAccess(value){
+  userDatabaseAccess=value==null||value==="all"||(Array.isArray(value)&&value.includes("*"))
+    ?"all"
+    :new Set(Array.isArray(value)?value:[]);
+}
+function userCanAccessDatabase(id){
+  return userDatabaseAccess==="all"||userDatabaseAccess.has(id);
+}
+function accessibleUserDatabases(){
+  return userDatabases.filter(database=>database.active!==false&&userCanAccessDatabase(database.id));
+}
+function activeUserDatabase(){
+  return userDatabases.find(database=>database.id===activeUserDatabaseId);
+}
+function setUserDatabaseRegistry(data){
+  const saved=Array.isArray(data?.databases)?data.databases:[];
+  const custom=saved.filter(database=>database&&database.id&&database.id!=="fabric")
+    .map(database=>({...database,columns:Array.isArray(database.columns)?database.columns:[]}));
+  userDatabases=[{id:"fabric",name:"Fabric Database",builtin:true,active:true,columns:[]},...custom];
+}
+function renderUserDatabaseFilters(database){
+  const box=$("#userDatabaseFilters");
+  const columns=(database?.columns||[]).filter(column=>column.archived!==true&&column.filterable!==false);
+  box.innerHTML=columns.map(column=>{
+    const type=["date","number"].includes(column.type)?column.type:"text";
+    return `<div class="fg-field"><label for="userDbFilter_${e(column.id)}">${e(column.label)}</label><input id="userDbFilter_${e(column.id)}" data-user-db-filter="${e(column.id)}" type="${type}" placeholder="Filter ${e(column.label)}..."></div>`;
+  }).join("");
+  box.hidden=!columns.length;
+}
+function renderUserDatabaseSwitcher(){
+  const choices=accessibleUserDatabases();
+  const select=$("#userDatabaseSelect");
+  if(!choices.length){
+    $("#databaseViewerBox").hidden=true;
+    $("#databaseAccessSummary").textContent="";
+    return choices;
+  }
+  if(!choices.some(database=>database.id===activeUserDatabaseId))activeUserDatabaseId=choices[0].id;
+  select.innerHTML=choices.map(database=>`<option value="${e(database.id)}">${e(database.name)}</option>`).join("");
+  select.value=activeUserDatabaseId;
+  $("#databaseViewerBox").hidden=false;
+  $("#databaseAccessSummary").textContent=`You can access: ${choices.map(database=>database.name).join(", ")}`;
+  const database=activeUserDatabase();
+  const custom=database?.id!=="fabric";
+  $("#catalogStats").hidden=custom;
+  $("#fabricUserFilters").hidden=custom;
+  $("#viewerBox").hidden=custom||!!assignedBuyer;
+  $("#catalogHeading").textContent=custom?`${database.name} Catalog`:"Fabric Development Catalog";
+  $("#buyerSubtitle").textContent=custom
+    ?`Viewing records from the ${database.name} database.`
+    :"Viewing authorized fabric developments from ALIM KNIT (BD) LTD.";
+  if(custom)renderUserDatabaseFilters(database);
+  else{$("#userDatabaseFilters").innerHTML="";$("#userDatabaseFilters").hidden=true}
+  return choices;
+}
+async function loadUserDatabaseRegistry(){
+  const snap=await getDoc(doc(db,"config","databaseRegistry"));
+  setUserDatabaseRegistry(snap.exists()?snap.data():null);
+  const choices=renderUserDatabaseSwitcher();
+  if(!choices.length)throw new Error("No database access is assigned to this account.");
+}
+async function loadGenericUserDatabase(){
+  const database=activeUserDatabase();
+  if(!database||database.id==="fabric"||!userCanAccessDatabase(database.id)){
+    throw new Error("This database is not assigned to your account.");
+  }
+  genericRecords=[];
+  draw();
+  const snap=await getDocs(collection(db,"databases",database.id,"records"));
+  genericRecords=snap.docs.map(record=>({id:record.id,...record.data()}));
+  draw();
+}
+async function loadActiveUserDatabase(){
+  if(!userCanAccessDatabase(activeUserDatabaseId))throw new Error("This database is not assigned to your account.");
+  if(activeUserDatabaseId==="fabric"){
+    await load();
+    return;
+  }
+  await loadGenericUserDatabase();
+}
+function stopUserAccessWatchers(){
+  if(unsubMaintenance){unsubMaintenance();unsubMaintenance=null}
+  if(unsubUserProfile){unsubUserProfile();unsubUserProfile=null}
+  if(unsubDatabaseRegistry){unsubDatabaseRegistry();unsubDatabaseRegistry=null}
+}
+function startCatalogMetaWatcher(){
+  if(unsubMeta){unsubMeta();unsubMeta=null}
+  if(!userCanAccessDatabase("fabric"))return;
+  unsubMeta=onSnapshot(doc(db,"config","catalogMeta"),snap=>{
+    if(!snap.exists())return;
+    const meta=snap.data();
+    if((meta.updatedAt||0)>lastSyncedTs)load({skipMetaRead:meta});
+  },error=>console.error("Catalog sync metadata listener failed",error));
+}
 
 // IndexedDB Persistent Catalog Cache (per-user scoped, auto-purges other users on shared devices)
 const IDB_NAME="AK_RD_Cache_v1",IDB_STORE="catalog";
@@ -842,43 +960,130 @@ function svgToPngDataUrl(svgStr,w=920,h=440){
 // Auth
 $("#pwToggle").onclick=()=>{const p=$("#pw");const show=p.type==="password";p.type=show?"text":"password";$("#pwToggle i").className=show?"ti ti-eye-off":"ti ti-eye"};
 $("#loginForm").onsubmit=async ev=>{
-  ev.preventDefault();$("#lerr").textContent="";
+  ev.preventDefault();$("#lerr").textContent="";setLoginNotice("");
   const btn=$("#go");btn.disabled=true;btn.innerHTML='<i class="ti ti-loader-2"></i>Signing in...';
+  try{
+    if(await maintenanceIsEnabled()){setLoginNotice(MAINTENANCE_MESSAGE);return}
+  }catch(error){
+    console.error("Could not verify maintenance status before sign-in",error);
+    setLoginNotice("সার্ভারের অবস্থা যাচাই করা যাচ্ছে না। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।");
+    return;
+  }
   try{await signInWithEmailAndPassword(auth,$("#em").value.trim(),$("#pw").value)}
-  catch(_){$("#lerr").textContent="Invalid email or password."}
+  catch(error){console.error("Catalog sign-in failed",error);$("#lerr").textContent="Invalid email or password."}
   finally{btn.disabled=false;btn.innerHTML='<i class="ti ti-login"></i>Sign In to Catalog'}
 };
 $("#out").onclick=async()=>{
   clearInterval(hb);hb=null;started=false;
   await beat(false);sid=null;
+  setLoginNotice("");
   await signOut(auth);
 };
 
+async function revokeUserAccess(message){
+  if(accessSignOutPending)return;
+  accessSignOutPending=true;
+  setLoginNotice(message);
+  $("#app").hidden=true;$("#login").hidden=false;
+  clearInterval(hb);hb=null;started=false;all=[];genericRecords=[];
+  try{await signOut(auth)}
+  catch(error){console.error("Could not end the blocked user session",error)}
+  finally{accessSignOutPending=false}
+}
+function startUserAccessWatchers(uid){
+  stopUserAccessWatchers();
+  unsubMaintenance=onSnapshot(doc(db,"config","maintenance"),snap=>{
+    if(snap.exists()&&snap.data().enabled===true)void revokeUserAccess(MAINTENANCE_MESSAGE);
+  },error=>{
+    console.error("Maintenance status listener failed",error);
+    void revokeUserAccess("রক্ষণাবেক্ষণের অবস্থা যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।");
+  });
+  unsubUserProfile=onSnapshot(doc(db,"users",uid),async snap=>{
+    if(!snap.exists()){
+      void revokeUserAccess("আপনার অ্যাকাউন্টের তথ্য পাওয়া যায়নি। Admin-এর সঙ্গে যোগাযোগ করুন।");
+      return;
+    }
+    if(snap.data().active!==true){
+      void revokeUserAccess(userBlockMessage(snap.data().blockMessage));
+      return;
+    }
+    const wasFabricAccessible=userCanAccessDatabase("fabric");
+    const previousBuyer=assignedBuyer;
+    assignedBuyer=(snap.data().assignedBuyer||"").trim();
+    uname=snap.data().name||auth.currentUser?.email||uname;
+    $("#staffName").innerHTML=`<i class="ti ti-user-check"></i>${e(uname)}${assignedBuyer?` (${e(assignedBuyer)})`:""}`;
+    applyUserDatabaseAccess(snap.data().databaseAccess);
+    if(wasFabricAccessible!==userCanAccessDatabase("fabric"))startCatalogMetaWatcher();
+    const previous=activeUserDatabaseId,choices=renderUserDatabaseSwitcher();
+    if(!choices.length){
+      void revokeUserAccess("আপনার জন্য কোনো ডাটাবেজ অনুমোদিত নেই। Admin-এর সঙ্গে যোগাযোগ করুন।");
+      return;
+    }
+    const buyerScopeChanged=previousBuyer!==assignedBuyer;
+    if(buyerScopeChanged){all=[];page=0;if(activeUserDatabaseId==="fabric")draw()}
+    if(previous!==activeUserDatabaseId||(buyerScopeChanged&&activeUserDatabaseId==="fabric")){
+      try{await loadActiveUserDatabase()}
+      catch(error){console.error("Updated database access could not be loaded",error);void revokeUserAccess("ডাটাবেজ অনুমতি যাচাই করা যায়নি। Admin-এর সঙ্গে যোগাযোগ করুন।")}
+    }
+  },error=>{
+    console.error("User access listener failed",error);
+    void revokeUserAccess("আপনার account access যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।");
+  });
+  unsubDatabaseRegistry=onSnapshot(doc(db,"config","databaseRegistry"),async snap=>{
+    const previous=activeUserDatabaseId;
+    setUserDatabaseRegistry(snap.exists()?snap.data():null);
+    const choices=renderUserDatabaseSwitcher();
+    if(!choices.length){
+      void revokeUserAccess("আপনার জন্য কোনো সক্রিয় ডাটাবেজ নেই। Admin-এর সঙ্গে যোগাযোগ করুন।");
+      return;
+    }
+    if(previous!==activeUserDatabaseId){
+      try{await loadActiveUserDatabase()}
+      catch(error){console.error("Updated database registry could not be loaded",error);void revokeUserAccess("অনুমোদিত ডাটাবেজ লোড করা যায়নি। পরে আবার চেষ্টা করুন।")}
+    }else if(activeUserDatabaseId!=="fabric")draw();
+  },error=>{
+    console.error("Database access listener failed",error);
+    void revokeUserAccess("ডাটাবেজ অনুমতি যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।");
+  });
+}
 onAuthStateChanged(auth,async u=>{
   if(!u){
     $("#login").hidden=false;$("#app").hidden=true;
     clearInterval(hb);hb=null;started=false;sid=null;all=[];lastSyncedTs=0;
+    genericRecords=[];userDatabases=[{id:"fabric",name:"Fabric Database",builtin:true,columns:[]}];activeUserDatabaseId="fabric";userDatabaseAccess="all";
+    stopUserAccessWatchers();
     if(unsubMeta){unsubMeta();unsubMeta=null}
+    if(loginNotice)setLoginNotice(loginNotice);
+    else void maintenanceIsEnabled().then(enabled=>{if(enabled)setLoginNotice(MAINTENANCE_MESSAGE)}).catch(error=>console.warn("Maintenance status could not be checked",error));
     return;
   }
   try{
+    if(await maintenanceIsEnabled()){
+      setLoginNotice(MAINTENANCE_MESSAGE);
+      await signOut(auth);
+      return;
+    }
     await idbPurgeOthers("fabrics_"+u.uid);
     await loadUserProfile(u);
-    await load();
+    await loadUserDatabaseRegistry();
+    if(!accessibleUserDatabases().some(database=>database.id===activeUserDatabaseId)){
+      activeUserDatabaseId=accessibleUserDatabases()[0].id;
+      renderUserDatabaseSwitcher();
+    }
+    await loadActiveUserDatabase();
     $("#login").hidden=true;$("#app").hidden=false;
     if(!started){
       started=true;track(u);
-      if(unsubMeta){unsubMeta();unsubMeta=null}
-      unsubMeta=onSnapshot(doc(db,"config","catalogMeta"),snap=>{
-        if(!snap.exists())return;
-        const m=snap.data();
-        if((m.updatedAt||0)>lastSyncedTs){
-          load({skipMetaRead:m});
-        }
-      });
+      startUserAccessWatchers(u.uid);
+      startCatalogMetaWatcher();
     }
   }catch(_){
-    toast("Your account has no active access. Ask the admin.");
+    const error=_;
+    console.error("Catalog access initialization failed",error);
+    if(error.message==="Disabled")setLoginNotice(loginNotice||DEFAULT_USER_BLOCK_MESSAGE);
+    else setLoginNotice(error.message==="No database access is assigned to this account."
+      ?"আপনার জন্য কোনো ডাটাবেজ অনুমোদিত নেই। Admin-এর সঙ্গে যোগাযোগ করুন।"
+      :"প্রবেশাধিকার যাচাই করা যায়নি। ইন্টারনেট বা Admin-এর সঙ্গে যোগাযোগ করুন।");
     await signOut(auth);
     $("#login").hidden=false;$("#app").hidden=true;
   }
@@ -886,14 +1091,15 @@ onAuthStateChanged(auth,async u=>{
 
 async function loadUserProfile(u){
   const me=await getDoc(doc(db,"users",u.uid));
-  if(me.exists()){
-    const d=me.data();
-    if(d.active===false)throw new Error("Disabled");
-    uname=d.name||u.email;
-    assignedBuyer=(d.assignedBuyer||"").trim();
-  }else{
-    uname=u.email;assignedBuyer="";
+  if(!me.exists())throw new Error("User profile not found");
+  const d=me.data();
+  if(d.active!==true){
+    setLoginNotice(userBlockMessage(d.blockMessage));
+    throw new Error("Disabled");
   }
+  uname=d.name||u.email;
+  assignedBuyer=(d.assignedBuyer||"").trim();
+  applyUserDatabaseAccess(d.databaseAccess);
   $("#staffName").innerHTML=`<i class="ti ti-user-check"></i>${e(uname)}${assignedBuyer?` (${e(assignedBuyer)})`:""}`;
   $("#viewerBox").hidden=!!assignedBuyer;
 }
@@ -1003,13 +1209,24 @@ async function load({skipMetaRead=null}={}){
   const [metaSnap,listSnap,cached]=await Promise.all([
     skipMetaRead?Promise.resolve(null):getDoc(doc(db,"config","catalogMeta")).catch(()=>null),
     skipMetaRead?Promise.resolve(null):getDoc(doc(db,"config","lists")).catch(()=>null),
-    cacheKey?idbGet(cacheKey):Promise.resolve(null)
+    cacheKey&&!assignedBuyer?idbGet(cacheKey):Promise.resolve(null)
   ]);
   const meta=skipMetaRead||((metaSnap&&metaSnap.exists())?metaSnap.data():null);
   const sevenDays=7*24*60*60*1000;
   const cacheValid=cached&&Array.isArray(cached.records)&&cached.records.length>0&&(Date.now()-(cached.fullSyncAt||0)<sevenDays);
 
-  if(cacheValid&&meta){
+  if(assignedBuyer){
+    const fabricCollection=collection(db,"fabrics");
+    const [publicSnap,buyerSnap]=await Promise.all([
+      getDocs(query(fabricCollection,where("visibility","==","PUBLIC"))),
+      getDocs(query(fabricCollection,where("authorizedBuyer","==",assignedBuyer)))
+    ]);
+    const scopedRecords=new Map();
+    [...publicSnap.docs,...buyerSnap.docs].forEach(record=>scopedRecords.set(record.id,{id:record.id,...record.data()}));
+    all=[...scopedRecords.values()];
+    all.sort((a,b)=>String(a.ref).localeCompare(String(b.ref),undefined,{numeric:true}));
+    lastSyncedTs=meta?.updatedAt||Date.now();
+  }else if(cacheValid&&meta){
     const metaTs=meta.updatedAt||0;
     if(cached.lastSyncAt>=metaTs){
       all=cached.records;
@@ -1060,7 +1277,7 @@ async function load({skipMetaRead=null}={}){
 }
 $("#syncBtn").onclick=async()=>{
   const b=$("#syncBtn");b.disabled=true;
-  try{await load();toast("Synced latest catalog updates")}
+  try{await loadActiveUserDatabase();toast("Synced latest catalog updates")}
   finally{b.disabled=false}
 };
 
@@ -1098,7 +1315,54 @@ function filtered(){
   });
 }
 
+function filteredGenericUserRecords(){
+  const query=$("#q").value.trim().toLowerCase();
+  const filters=[...$("#userDatabaseFilters").querySelectorAll("[data-user-db-filter]")]
+    .map(input=>[input.dataset.userDbFilter,input.value.trim().toLowerCase()])
+    .filter(([,value])=>value);
+  $("#qClr").style.display=query?"block":"none";
+  const activeCount=filters.length+(query?1:0);
+  $("#rstFilter").hidden=!activeCount;
+  $("#mobFilterCount").textContent=activeCount?`(${activeCount})`:"";
+  return genericRecords.filter(record=>{
+    const values=record.values||{};
+    const hay=Object.values(values).map(value=>String(value??"")).join(" ").toLowerCase();
+    return (!query||hay.includes(query))&&filters.every(([id,value])=>String(values[id]??"").toLowerCase().includes(value));
+  });
+}
+function drawGenericUserDatabase(){
+  const database=activeUserDatabase(),columns=(database?.columns||[]).filter(column=>column.archived!==true);
+  const rows=filteredGenericUserRecords(),n=Math.max(1,Math.ceil(rows.length/PER));page=Math.min(page,n-1);
+  const start=page*PER,slice=rows.slice(start,start+PER);
+  $("#cnt").textContent=`${rows.length} record${rows.length===1?"":"s"}`;
+  $("#pg").textContent=`${page+1} / ${n}`;
+  $("#pgInfo").textContent=rows.length?`Showing ${start+1}–${start+slice.length} of ${rows.length}`:"No matching records";
+  $("#prev").disabled=page<=0;$("#next").disabled=page>=n-1;
+  if(!slice.length){
+    $("#grid").innerHTML=`<div class="empty-state"><i class="ti ti-database-off" style="font-size:36px;display:block;margin-bottom:8px;color:#94a3b8"></i>No records match your search or filters.</div>`;
+    return;
+  }
+  $("#grid").innerHTML=slice.map(record=>{
+    const sw=getMainSwatch(record),docs=getAttachedDocs(record);
+    const firstValue=columns.length?record.values?.[columns[0].id]:null;
+    const title=firstValue===undefined||firstValue===null||String(firstValue).trim()===""
+      ?record.id:String(firstValue);
+    const summary=columns.slice(1,4).map(column=>{
+      const value=record.values?.[column.id];
+      return value==null||value===""?"":`${column.label}: ${Array.isArray(value)?value.join(", "):value}`;
+    }).filter(Boolean).join(" · ");
+    return `<article class="it" data-generic-v="${e(record.id)}">
+      <div class="th">${sw?`<img class="ld" src="${imgSrc(sw,650)}" alt="${e(title)}" loading="lazy" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',650)">`:'<i class="ti ti-database" aria-hidden="true"></i>'}</div>
+      <div class="bd"><span class="it-kicker">${e(database?.name||"DATABASE RECORD")}</span><h3>${e(title)}</h3><p>${e(summary||`${columns.length} fields`)}${docs.length?` · ${docs.length} attachment${docs.length===1?"":"s"}`:""}</p></div>
+      <div class="ac"><button type="button" class="b sm primary" data-generic-open="${e(record.id)}">View Details</button></div>
+    </article>`;
+  }).join("");
+}
 function draw(){
+  if(activeUserDatabaseId!=="fabric"){
+    drawGenericUserDatabase();
+    return;
+  }
   const accessible=all.filter(canAccessRecord);
   const rows=filtered(),n=Math.max(1,Math.ceil(rows.length/PER));page=Math.min(page,n-1);
   const start=page*PER,slice=rows.slice(start,start+PER);
@@ -1170,7 +1434,19 @@ let qTimer=null;
 $("#q").oninput=()=>{clearTimeout(qTimer);qTimer=setTimeout(()=>{page=0;draw()},220)};
 $("#qClr").onclick=()=>{$("#q").value="";page=0;draw()};
 ["#cat","#stt","#fMonth","#fDate","#activeBuyerSelect"].forEach(id=>$(id).onchange=()=>{syncDatePlaceholders();page=0;draw()});
-$("#rstFilter").onclick=()=>{$("#q").value="";$("#cat").value="";$("#stt").value="";$("#fMonth").value="";$("#fDate").value="";syncDatePlaceholders();page=0;draw();toast("All filters cleared")};
+$("#userDatabaseSelect").onchange=async ev=>{
+  activeUserDatabaseId=ev.target.value;page=0;$("#q").value="";
+  renderUserDatabaseSwitcher();
+  $("#userDatabaseFilters").querySelectorAll("[data-user-db-filter]").forEach(input=>input.value="");
+  try{await loadActiveUserDatabase()}
+  catch(error){console.error("Selected database could not be loaded",error);toast("Database could not be loaded: "+error.message)}
+};
+$("#userDatabaseFilters").addEventListener("input",()=>{page=0;draw()});
+$("#rstFilter").onclick=()=>{
+  $("#q").value="";$("#cat").value="";$("#stt").value="";$("#fMonth").value="";$("#fDate").value="";
+  $("#userDatabaseFilters").querySelectorAll("[data-user-db-filter]").forEach(input=>input.value="");
+  syncDatePlaceholders();page=0;draw();toast("All filters cleared");
+};
 $("#prev").onclick=()=>{page=Math.max(0,page-1);draw()};
 $("#next").onclick=()=>{page++;draw()};
 
@@ -1183,6 +1459,11 @@ $("#lbStage").onclick=ev=>{if(ev.target===$("#lbStage"))$("#lightboxModal").clos
 $("#lbZoom").onclick=()=>{lbZoomed=!lbZoomed;$("#lightboxContent").classList.toggle("zoomed",lbZoomed)};
 
 function buildSpecRows(r){
+  if(Array.isArray(r.genericColumns)){
+    return r.genericColumns.map(column=>[column.label,r.genericValues?.[column.id]])
+      .filter(([,value])=>value!==undefined&&value!==null&&String(value).trim()!=="")
+      .map(([label,value])=>[label,Array.isArray(value)?value.join(", "):String(value)]);
+  }
   const rows=[
     ["Fabric Type",r.category||r.fabrication],
     ["Fabrication",r.fabrication&&r.category&&r.fabrication!==r.category?r.fabrication:""],
@@ -1208,14 +1489,18 @@ function buildSpecRows(r){
 
 function cardHtml(r){
   const sw=getMainSwatch(r),docs=getAttachedDocs(r);
+  const generic=Array.isArray(r.genericColumns);
   const wm=r.watermark||"alimknitbd";
   const dStr=formatDisplayDate(r.date);
-  const sub=[dStr,r.styleNo?`Style: ${r.styleNo}`:"",r.category||""].filter(Boolean).join(" | ")||"Sample Record";
+  const sub=generic
+    ?`${r.genericDatabaseName||"Database"} · ${r.genericColumns.length} fields`
+    :[dStr,r.styleNo?`Style: ${r.styleNo}`:"",r.category||""].filter(Boolean).join(" | ")||"Sample Record";
   const rows=buildSpecRows(r);
-  const accessTxt=(r.visibility==="SPECIFIC"&&r.authorizedBuyer)?`Authorized: ${r.authorizedBuyer}`:"Public Record";
+  const accessTxt=generic?`${r.genericDatabaseName||"Database"} Record`
+    :(r.visibility==="SPECIFIC"&&r.authorizedBuyer)?`Authorized: ${r.authorizedBuyer}`:"Public Record";
   return `<div class="ref-card">
     <div class="ref-top">
-      <span class="ref-kicker">FABRIC DEVELOPMENT DETAILS</span>
+      <span class="ref-kicker">${generic?e((r.genericDatabaseName||"Database")+" Record").toUpperCase():"FABRIC DEVELOPMENT DETAILS"}</span>
       ${badge(r.devStatus)}
     </div>
     <h2 class="ref-code">${e(r.ref)}</h2>
@@ -1228,7 +1513,7 @@ function cardHtml(r){
       <button type="button" class="ref-dl-pill no-print" data-dl-main="1" title="Download Swatch"><i class="ti ti-download"></i>Download</button>
     </div>`:""}
 
-    <h3 class="ref-sec-h">Fabric Design &amp; Technical Details</h3>
+    <h3 class="ref-sec-h">${generic?"Database Record Details":"Fabric Design &amp; Technical Details"}</h3>
     <div class="ref-tbl-head"><div>Parameter</div><div>Value</div></div>
     <div class="ref-tbl-rows">
       ${rows.map(([k,v])=>`<div class="ref-row"><div class="ref-k">${e(k)}</div><div class="ref-v">${e(v)}</div></div>`).join("")}
@@ -1275,7 +1560,7 @@ function cardHtml(r){
     </div>`:""}
 
     <div class="ref-ft">
-      <span>ALIM KNIT (BD) LTD. &mdash; R&amp;D Division</span>
+      <span>ALIM KNIT (BD) LTD. &mdash; ${generic?e(r.genericDatabaseName||"Database"):"R&amp;D Division"}</span>
       <span>${e(accessTxt)}</span>
     </div>
   </div>`;
@@ -1299,6 +1584,24 @@ const renderV=()=>{
   $("#vc").innerHTML=cardHtml(curRec);
   hydratePdfPreviewsInCard(curRec);
 };
+
+function openGenericUserRecord(recordId){
+  const record=genericRecords.find(item=>item.id===recordId);
+  const database=activeUserDatabase();
+  if(!record||!database)return;
+  const columns=(database.columns||[]).filter(column=>column.archived!==true);
+  const firstValue=columns.length?record.values?.[columns[0].id]:null;
+  const title=firstValue===undefined||firstValue===null||String(firstValue).trim()===""
+    ?record.id:String(firstValue);
+  curRec={
+    ...record,
+    ref:title,
+    genericColumns:columns,
+    genericValues:record.values||{},
+    genericDatabaseName:database.name
+  };
+  renderV();$("#vd").showModal();
+}
 
 async function openLightbox(idx){
   if(!curRec)return;
@@ -1325,6 +1628,11 @@ async function openLightbox(idx){
 }
 
 $("#grid").onclick=ev=>{
+  const genericCard=ev.target.closest("[data-generic-v]");
+  if(genericCard){
+    openGenericUserRecord(genericCard.dataset.genericV);
+    return;
+  }
   const card=ev.target.closest("[data-v]");if(!card)return;
   curRec=all.find(x=>x.id===card.dataset.v);if(!curRec)return;
   renderV();$("#vd").showModal();
