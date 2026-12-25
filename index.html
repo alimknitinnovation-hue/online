@@ -15,9 +15,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <style id="printPageRule">@page{size:A4 portrait;margin:8mm}</style>
 <style>
 :root{
@@ -150,8 +150,9 @@ body.is-scrolled .topbar{padding:5px 14px;box-shadow:var(--shadow-md)}
 .viewer-box{display:flex;align-items:center;gap:8px;background:var(--surface-2);padding:7px 11px;border-radius:11px;border:1px solid var(--line)}
 .viewer-box label{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);white-space:nowrap}
 .filter-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr;gap:10px;margin-top:12px}
+.fg-field{min-width:0}
 .fg-field label{display:block;font-size:11px;font-weight:600;color:var(--mute);margin-bottom:4px}
-.fg-field input,.fg-field select{width:100%}
+.fg-field input,.fg-field select{width:100%;max-width:100%;min-width:0}
 .search-box{position:relative}
 .search-box i.ti-search{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--mute);font-size:16px;pointer-events:none}
 .search-box input{width:100%;padding-left:34px;padding-right:32px}
@@ -315,25 +316,32 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
 
 /* ==================== MOBILE-FIRST & SCROLL COMPACT MODE ==================== */
 @media(max-width:1020px){
-  .filter-grid{grid-template-columns:1fr 1fr}
+  .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .filter-grid .fg-span-full{grid-column:1/-1}
 }
 @media(max-width:640px){
-  .wrap{padding:56px 10px 26px}
-  .topbar{padding:6px 10px}
-  .topbar .brand-title{font-size:13px}
-  .topbar button.b.icon{width:31px;height:31px;padding:5px}
+  html,body{max-width:100%;overflow-x:hidden}
+  .wrap{width:100%;max-width:100%;overflow-x:hidden;padding:58px 10px 26px}
+  .card{max-width:100%;min-width:0}
+  .topbar{padding:6px 8px}
+  .topbar-inner{gap:4px}
+  .topbar .brand-title{display:none}
+  .topbar .row{gap:4px!important;min-width:0;overflow-x:auto;scrollbar-width:none}
+  .topbar .row::-webkit-scrollbar{display:none}
+  .topbar button.b.icon{width:29px;height:29px;padding:4px;flex-shrink:0;font-size:14px}
   .notif-pop{position:fixed;left:12px;right:12px;top:48px;width:calc(100vw - 24px);max-width:calc(100vw - 24px);z-index:80}
-  .staff-badge{max-width:100px;font-size:10.5px;padding:3px 7px}
+  .staff-badge{max-width:86px;font-size:10.5px;padding:3px 7px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
   /* Compact Shrunk Header on Scroll */
-  body.is-scrolled .topbar{padding:5px 10px}
+  body.is-scrolled .topbar{padding:5px 8px}
   body.is-scrolled .topbar .logo{width:28px;height:28px;font-size:11px;border-radius:8px}
   body.is-scrolled .topbar .brand-sub{display:none}
   body.is-scrolled .topbar .portal-pill{display:none}
   body.is-scrolled .topbar .brand-title{font-size:13px}
-  body.is-scrolled .topbar button.b{min-height:30px;padding:4px 8px;font-size:11.5px}
+  body.is-scrolled .topbar button.b{min-height:28px;padding:4px 7px;font-size:11.5px}
 
+  .user-db-card .row.sp{flex-direction:column;align-items:stretch;gap:8px}
+  #userDatabaseSelect{width:100%!important;min-width:0!important}
   .stg{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
   .st{padding:9px 11px;border-radius:12px}
   .st-lbl{font-size:10px}
@@ -343,7 +351,8 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
   .viewer-box{width:100%;justify-content:space-between}
   .viewer-box select{flex:1;min-width:0}
   input,select{font-size:16px;min-height:40px}
-  .dt-ph{font-size:12.5px;left:10px;right:30px}
+  .fg-field select{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dt-ph{font-size:12px;left:10px;right:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   button.b{min-height:38px}
   button.b.sm{min-height:34px}
 
@@ -352,16 +361,16 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
   .mob-quick-bar button.b{flex:1;min-height:38px;font-size:12px}
   .mob-panel-hidden{display:none!important}
 
-  .filter-grid{grid-template-columns:1fr 1fr;gap:8px}
+  .filter-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .filter-grid .fg-span-full{grid-column:1/-1}
   .filter-actions{flex-direction:column;align-items:stretch}
   .filter-actions .row{width:100%;justify-content:space-between}
   .export-btn-row{display:grid!important;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
   .export-btn-row button.b{width:100%;padding:8px 6px;font-size:12px}
   #grid{grid-template-columns:1fr;gap:12px}
-  .it{border-radius:16px;padding:14px}
+  .it{border-radius:16px;padding:14px;content-visibility:auto;contain-intrinsic-size:320px}
   .it-code{font-size:18px}
-  dialog{width:98vw;max-width:98vw;max-height:96vh}
+  dialog{width:96vw!important;max-width:96vw!important;max-height:94vh!important}
   .dlg-shell{max-height:95vh}
   .dlg-scroll{max-height:calc(95vh - 52px);border-radius:18px}
   .dlg-bar{padding:0 2px;gap:6px}
@@ -1488,7 +1497,7 @@ function drawGenericUserDatabase(){
       return value==null||value===""?"":`${column.label}: ${Array.isArray(value)?value.join(", "):value}`;
     }).filter(Boolean).join(" · ");
     return `<article class="it" data-generic-v="${e(record.id)}">
-      <div class="th">${sw?`<img class="ld" src="${imgSrc(sw,650)}" alt="${e(title)}" loading="lazy" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',650)">`:'<i class="ti ti-database" aria-hidden="true"></i>'}</div>
+      <div class="th">${sw?`<img class="ld" src="${imgSrc(sw,650)}" alt="${e(title)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',650)">`:'<i class="ti ti-database" aria-hidden="true"></i>'}</div>
       <div class="bd"><span class="it-kicker">${e(database?.name||"DATABASE RECORD")}</span><h3>${e(title)}</h3><p>${e(summary||`${columns.length} fields`)}${docs.length?` · ${docs.length} attachment${docs.length===1?"":"s"}`:""}</p></div>
       <div class="ac"><button type="button" class="b sm primary" data-generic-open="${e(record.id)}">View Details</button></div>
     </article>`;
@@ -1540,7 +1549,7 @@ function draw(){
         <h3 class="it-code">${e(r.ref)}</h3>
         <p class="it-sub">${e(subLine)}</p>
         ${sw?`<div class="it-media">
-          <img src="${imgSrc(sw,540)}" alt="${e(r.ref)}" loading="lazy" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',540)">
+          <img src="${imgSrc(sw,540)}" alt="${e(r.ref)}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="window.__imgErr&&window.__imgErr(this,'${e(sw.id)}',540)">
           <span class="it-wm">${e(wm)}</span>
         </div>`:""}
         <div class="it-specs">
