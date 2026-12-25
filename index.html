@@ -277,8 +277,16 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
   body>*:not(#printMount){display:none!important}
   #printMount{display:block!important}
   .no-print{display:none!important}
-  .print-page{page-break-after:always;break-after:page}
+  .print-page{page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid}
   .print-page:last-child{page-break-after:auto;break-after:auto}
+  #printMount .exp-a4-page.print-page{height:281mm;max-height:281mm;overflow:hidden;box-sizing:border-box}
+  #printMount .exp-a4-page.print-page .exp-single-card{padding:12px 16px;border-radius:12px;height:100%;box-sizing:border-box}
+  #printMount .exp-a4-page.print-page .exp-mini-hd{padding-bottom:6px;margin-bottom:8px}
+  #printMount .exp-a4-page.print-page .ref-visual{max-width:340px!important;margin-top:6px!important}
+  #printMount .exp-a4-page.print-page .ref-sec-h{margin:8px 0 4px!important;font-size:12.5px!important}
+  #printMount .exp-a4-page.print-page .ref-row{padding:3.5px 0!important;font-size:11px!important;line-height:1.3!important}
+  #printMount .exp-a4-page.print-page .exp-doc-a4-box{min-height:0!important;height:236mm;max-height:236mm;padding:8px}
+  #printMount .exp-a4-page.print-page .exp-doc-a4-box img{max-height:230mm!important;max-width:100%!important}
 }
 
 .exp-a4-page{background:#ffffff;color:var(--ink);font-family:"Inter","Noto Sans Bengali",system-ui,sans-serif;box-sizing:border-box;display:flex;flex-direction:column}
@@ -501,6 +509,18 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
           <div id="userFabricDynamicFilters" style="display:contents"></div>
         </div>
         <div id="userDatabaseFilters" style="display:contents" hidden></div>
+        <div class="fg-field" id="userSortWrap" hidden>
+          <label for="userSort">Sort Order</label>
+          <select id="userSort">
+            <option value="">Default</option>
+            <option value="ref_asc">Code / Name (1→9 / A→Z)</option>
+            <option value="ref_desc">Code / Name (9→1 / Z→A)</option>
+            <option value="date_desc">Date (Newest First)</option>
+            <option value="date_asc">Date (Oldest First)</option>
+            <option value="gsm_asc">GSM (Low → High)</option>
+            <option value="gsm_desc">GSM (High → Low)</option>
+          </select>
+        </div>
       </div>
 
       <div class="filter-actions">
@@ -569,7 +589,7 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {initializeAppCheck,ReCaptchaV3Provider,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {getFirestore,collection,doc,getDocs,addDoc,updateDoc,getDoc,onSnapshot,query,where,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 if(window.pdfjsLib){
@@ -597,7 +617,7 @@ if(APP_CHECK_CFG.enabled&&APP_CHECK_CFG.siteKey){
     isTokenAutoRefreshEnabled:true
   });
 }
-const auth=getAuth(app),db=getFirestore(app);
+const auth=initializeAuth(app,{persistence:browserSessionPersistence}),db=getFirestore(app);
 
 const $=s=>document.querySelector(s);
 const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -1112,6 +1132,7 @@ function startUserAccessWatchers(uid){
     void revokeUserAccess("ডাটাবেজ অনুমতি যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।");
   });
 }
+
 onAuthStateChanged(auth,async u=>{
   if(!u){
     $("#login").hidden=false;$("#app").hidden=true;
@@ -1143,8 +1164,7 @@ onAuthStateChanged(auth,async u=>{
       startUserAccessWatchers(u.uid);
       startCatalogMetaWatcher();
     }
-  }catch(_){
-    const error=_;
+  }catch(error){
     console.error("Catalog access initialization failed",error);
     if(error.message==="Disabled")setLoginNotice(loginNotice||DEFAULT_USER_BLOCK_MESSAGE);
     else if(error.message==="User profile not found")setLoginNotice("এই Firebase account-এর জন্য User profile পাওয়া যায়নি। Admin-কে profile তৈরি করতে বলুন।");
@@ -1331,6 +1351,9 @@ async function load({skipMetaRead=null}={}){
     masterConfig.buyers=Array.isArray(ld.buyers)?ld.buyers:[];
     masterConfig.customFields=Array.isArray(ld.customFields)?ld.customFields:[];
     masterConfig.fabricColumns=Array.isArray(ld.fabricColumns)?ld.fabricColumns:[];
+    const showSort=ld.userPortalConfig?.showSortFilter===true;
+    if($("#userSortWrap"))$("#userSortWrap").hidden=!showSort;
+    if(!showSort&&$("#userSort"))$("#userSort").value="";
   }
   const types=[...new Set([...masterConfig.fabricTypes,...all.map(r=>r.category||r.fabrication).filter(Boolean)])].sort();
   const sts=[...new Set([...masterConfig.statuses,...all.map(r=>r.devStatus).filter(Boolean)])];
@@ -1421,10 +1444,30 @@ function filteredGenericUserRecords(){
     return (!query||hay.includes(query))&&filters.every(({id,value,exact})=>userColumnFilterMatches(values[id],value,exact));
   });
 }
+const USER_COLLATOR=new Intl.Collator(undefined,{numeric:true,sensitivity:"base"});
+function sortUserRecords(rows,isGeneric=false){
+  const mode=$("#userSort")?.value||"";
+  if(!mode||$("#userSortWrap")?.hidden)return rows;
+  const out=[...rows];
+  const getLabel=r=>isGeneric?String(Object.values(r.values||{})[0]||r.id||""):String(r.ref||"");
+  const getDt=r=>isGeneric?Number(r.createdAt||r.updatedAt||0):(Date.parse(parseIsoDate(r.date))||0);
+  out.sort((a,b)=>{
+    if(mode==="ref_asc")return USER_COLLATOR.compare(getLabel(a),getLabel(b));
+    if(mode==="ref_desc")return USER_COLLATOR.compare(getLabel(b),getLabel(a));
+    if(mode==="date_desc")return getDt(b)-getDt(a);
+    if(mode==="date_asc")return getDt(a)-getDt(b);
+    if(mode==="gsm_asc")return (parseFloat(a.gsm)||999999)-(parseFloat(b.gsm)||999999);
+    if(mode==="gsm_desc")return (parseFloat(b.gsm)||-1)-(parseFloat(a.gsm)||-1);
+    return 0;
+  });
+  return out;
+}
+$("#userSort")?.addEventListener("change",()=>{page=0;draw()});
+
 function drawGenericUserDatabase(){
   const database=activeUserDatabase(),columns=userOrderedColumns(database?.columns||[]).filter(column=>column.archived!==true);
   renderUserDatabaseFilters(database);
-  const rows=filteredGenericUserRecords(),n=Math.max(1,Math.ceil(rows.length/PER));page=Math.min(page,n-1);
+  const rows=sortUserRecords(filteredGenericUserRecords(),true),n=Math.max(1,Math.ceil(rows.length/PER));page=Math.min(page,n-1);
   const start=page*PER,slice=rows.slice(start,start+PER);
   $("#cnt").textContent=`${rows.length} record${rows.length===1?"":"s"}`;
   $("#pg").textContent=`${page+1} / ${n}`;
@@ -1458,7 +1501,7 @@ function draw(){
   }
   renderUserFabricFilters();
   const accessible=all.filter(canAccessRecord);
-  const rows=filtered(),n=Math.max(1,Math.ceil(rows.length/PER));page=Math.min(page,n-1);
+  const rows=sortUserRecords(filtered(),false),n=Math.max(1,Math.ceil(rows.length/PER));page=Math.min(page,n-1);
   const start=page*PER,slice=rows.slice(start,start+PER);
   const viewer=assignedBuyer||$("#activeBuyerSelect").value;
   if(assignedBuyer){
@@ -1973,7 +2016,7 @@ $("#vf").onclick=async()=>{
 $("#vr").onclick=async()=>{
   const btn=$("#vr");btn.disabled=true;toast("Preparing A4 print...");
   try{
-    $("#printPageRule").textContent="@page{size:A4 portrait;margin:8mm}";
+    $("#printPageRule").textContent="@page{size:A4 portrait;margin:6mm}";
     const pages=await buildSpecPages(curRec,{forPrint:true});
     const pm=$("#printMount");pm.innerHTML=pages.join("");
     const allImgs=[...pm.querySelectorAll("img")];
@@ -2086,7 +2129,7 @@ $("#prn").onclick=async()=>{
   if(!rows.length){toast("No fabrics to print.");return}
   const btn=$("#prn");btn.disabled=true;toast("Preparing catalog print...");
   try{
-    $("#printPageRule").textContent="@page{size:A4 portrait;margin:8mm}";
+    $("#printPageRule").textContent="@page{size:A4 portrait;margin:6mm}";
     const CHUNK=6,totPg=Math.ceil(rows.length/CHUNK),pages=[];
     for(let p=0;p<totPg;p++)pages.push(await buildCatalogPageHtml(rows.slice(p*CHUNK,(p+1)*CHUNK),p+1,totPg,{forPrint:true}));
     const pm=$("#printMount");pm.innerHTML=pages.join("");
