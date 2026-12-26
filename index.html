@@ -422,6 +422,7 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
       <div class="brand">
         <span class="logo">AK</span>
         <span class="brand-title">ALIM KNIT</span>
+        <span id="offlinePill" class="pill warn" hidden style="font-size:10.5px;padding:2px 7px"><i class="ti ti-wifi-off"></i>Offline</span>
       </div>
       <div class="row" style="gap:6px;flex-wrap:nowrap">
         <button type="button" class="b icon" id="topSearchBtn" title="Search &amp; Filters" aria-label="Search"><i class="ti ti-search"></i></button>
@@ -490,23 +491,23 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
             <button type="button" class="search-clear" id="qClr" aria-label="Clear search"><i class="ti ti-x"></i></button>
           </div>
         </div>
+        <div class="fg-field" id="userMonthWrap" hidden>
+          <label for="fMonth">Month-wise Filter</label>
+          <div class="dt-wrap">
+            <input id="fMonth" type="month" class="is-empty" aria-label="Month-wise Filter">
+            <span class="dt-ph">Month, Year</span>
+            <button type="button" class="dt-clr" data-clr="#fMonth" aria-label="Clear month">&times;</button>
+          </div>
+        </div>
+        <div class="fg-field" id="userDateWrap" hidden>
+          <label for="fDate">Date-wise Filter</label>
+          <div class="dt-wrap">
+            <input id="fDate" type="date" class="is-empty" aria-label="Date-wise Filter">
+            <span class="dt-ph">DD / MM / YYYY</span>
+            <button type="button" class="dt-clr" data-clr="#fDate" aria-label="Clear date">&times;</button>
+          </div>
+        </div>
         <div id="fabricUserFilters" style="display:contents">
-          <div class="fg-field">
-            <label for="fMonth">Month-wise Filter</label>
-            <div class="dt-wrap">
-              <input id="fMonth" type="month" class="is-empty" aria-label="Month-wise Filter">
-              <span class="dt-ph">Month, Year</span>
-              <button type="button" class="dt-clr" data-clr="#fMonth" aria-label="Clear month">&times;</button>
-            </div>
-          </div>
-          <div class="fg-field">
-            <label for="fDate">Date-wise Filter</label>
-            <div class="dt-wrap">
-              <input id="fDate" type="date" class="is-empty" aria-label="Date-wise Filter">
-              <span class="dt-ph">DD / MM / YYYY</span>
-              <button type="button" class="dt-clr" data-clr="#fDate" aria-label="Clear date">&times;</button>
-            </div>
-          </div>
           <div class="fg-field">
             <label for="cat">Fabric Type</label>
             <select id="cat"></select>
@@ -634,9 +635,9 @@ const safeName=s=>String(s||"export").replace(/[\\/:*?"<>|]+/g,"_").trim()||"exp
 const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",4500)};
 
 let all=[],page=0,started=false,sid=null,hb=null,uname="",assignedBuyer="",lastMinuteTick=0,unsubMeta=null,lastSyncedTs=0;
-let userDatabases=[{id:"fabric",name:"Fabric Database",builtin:true,columns:[]}],userDatabaseAccess="all",activeUserDatabaseId="fabric",genericRecords=[];
-let unsubMaintenance=null,unsubUserProfile=null,unsubDatabaseRegistry=null,accessSignOutPending=false,loginNotice="";
-let masterConfig={fabricTypes:[],statuses:[],buyers:[],customFields:[],fabricColumns:[]};
+let userDatabases=[{id:"fabric",name:"Fabric Database",builtin:true,columns:[]}],userDatabaseAccess="all",userFilterAccess="all",activeUserDatabaseId="fabric",genericRecords=[];
+let unsubMaintenance=null,unsubUserProfile=null,unsubDatabaseRegistry=null,unsubLists=null,accessSignOutPending=false,loginNotice="";
+let masterConfig={fabricTypes:[],statuses:[],buyers:[],customFields:[],fabricColumns:[],userPortalConfig:{}};
 const PER=24;
 const imgCache=new Map();
 const pdfPagesCache=new Map();
@@ -673,6 +674,26 @@ function applyUserDatabaseAccess(value){
     ?"all"
     :new Set(Array.isArray(value)?value:[]);
 }
+function applyUserFilterAccess(value){
+  userFilterAccess=value==null||value==="all"||(Array.isArray(value)&&value.includes("*"))
+    ?"all"
+    :new Set(Array.isArray(value)?value:[]);
+}
+function userCanUseFilter(key){
+  return userFilterAccess==="all"||userFilterAccess.has(key);
+}
+function applyUserFilterVisibility(){
+  const cfg=masterConfig.userPortalConfig||{};
+  const showSort=cfg.showSortFilter===true&&userCanUseFilter("sort");
+  const showMonth=cfg.showMonthFilter===true&&userCanUseFilter("month");
+  const showDate=cfg.showDateFilter===true&&userCanUseFilter("date");
+  if($("#userSortWrap"))$("#userSortWrap").hidden=!showSort;
+  if(!showSort&&$("#userSort"))$("#userSort").value="";
+  if($("#userMonthWrap"))$("#userMonthWrap").hidden=!showMonth;
+  if(!showMonth&&$("#fMonth")&&$("#fMonth").value){$("#fMonth").value="";syncDatePlaceholders()}
+  if($("#userDateWrap"))$("#userDateWrap").hidden=!showDate;
+  if(!showDate&&$("#fDate")&&$("#fDate").value){$("#fDate").value="";syncDatePlaceholders()}
+}
 function userCanAccessDatabase(id){
   return userDatabaseAccess==="all"||userDatabaseAccess.has(id);
 }
@@ -708,8 +729,12 @@ function setUserDatabaseRegistry(data){
 }
 function renderUserDatabaseFilters(database){
   const box=$("#userDatabaseFilters");
-  const previous=Object.fromEntries([...box.querySelectorAll("[data-user-db-filter]")].map(input=>[input.dataset.userDbFilter,input.value]));
+  if(!box)return;
   const columns=userOrderedColumns(database?.columns||[]).filter(column=>column.archived!==true&&column.filterable===true);
+  const sig=(database?.id||"")+"|"+columns.map(c=>`${c.id}:${c.label}:${c.type}:${!!c.filterDropdown}`).join("|")+"|"+genericRecords.length;
+  if(box.dataset.sig===sig||(document.activeElement&&box.contains(document.activeElement))){box.hidden=!columns.length;return}
+  box.dataset.sig=sig;
+  const previous=Object.fromEntries([...box.querySelectorAll("[data-user-db-filter]")].map(input=>[input.dataset.userDbFilter,input.value]));
   box.innerHTML=columns.map(column=>{
     const type=["date","number"].includes(column.type)?column.type:"text";
     if(column.filterDropdown){
@@ -726,12 +751,15 @@ function renderUserDatabaseFilters(database){
 function renderUserFabricFilters(){
   const box=$("#userFabricDynamicFilters");
   if(!box)return;
-  const previous=Object.fromEntries([...box.querySelectorAll("[data-user-fabric-filter]")].map(input=>[input.dataset.userFabricFilter,input.value]));
   const columns=[
     ...userOrderedColumns(masterConfig.fabricColumns||[])
-      .filter(column=>column.archived!==true&&!["ref","date","devStatus"].includes(column.id)&&column.filterable===true),
-    ...masterConfig.customFields.filter(column=>column.filterable===true)
+      .filter(column=>column.archived!==true&&!["ref","date","devStatus"].includes(column.id)&&column.filterable===true&&userCanUseFilter(column.id)),
+    ...masterConfig.customFields.filter(column=>column.filterable===true&&userCanUseFilter(column.id))
   ];
+  const sig=columns.map(c=>`${c.id}:${c.label}:${c.type}:${!!c.filterDropdown}`).join("|")+"|"+all.length;
+  if(box.dataset.sig===sig||(document.activeElement&&box.contains(document.activeElement)))return;
+  box.dataset.sig=sig;
+  const previous=Object.fromEntries([...box.querySelectorAll("[data-user-fabric-filter]")].map(input=>[input.dataset.userFabricFilter,input.value]));
   box.innerHTML=columns.map(column=>{
     const type=["date","number"].includes(column.type)?column.type:"text";
     if(column.filterDropdown){
@@ -801,6 +829,7 @@ function stopUserAccessWatchers(){
   if(unsubMaintenance){unsubMaintenance();unsubMaintenance=null}
   if(unsubUserProfile){unsubUserProfile();unsubUserProfile=null}
   if(unsubDatabaseRegistry){unsubDatabaseRegistry();unsubDatabaseRegistry=null}
+  if(unsubLists){unsubLists();unsubLists=null}
 }
 function startCatalogMetaWatcher(){
   if(unsubMeta){unsubMeta();unsubMeta=null}
@@ -858,7 +887,15 @@ function fmtShrink(r){
   if(p.length)return `L: ${r.l||"-"} × W: ${r.w||"-"} | S: ${r.sp||"-"}`;
   return r.shrinkage||"—";
 }
-function parseIsoDate(raw){
+const MONTH_MAP={jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
+function inferRecordYear(r){
+  const refM=String(r?.ref||"").match(/[-/](\d{2}|\d{4})$/);
+  if(refM)return refM[1].length===2?("20"+refM[1]):refM[1];
+  const ts=Number(r?.createdAt||r?.updatedAt||0);
+  if(ts>0)return String(new Date(ts).getFullYear());
+  return String(new Date().getFullYear());
+}
+function parseIsoDate(raw,fallbackYear=""){
   const s=String(raw||"").trim();
   if(!s)return"";
   if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
@@ -868,13 +905,38 @@ function parseIsoDate(raw){
     let y=dmy[3];if(y.length===2)y="20"+y;
     return `${y}-${m}-${d}`;
   }
-  if(/^\d{1,2}[\/\-][A-Za-z]{3}$/.test(s))return"";
+  const dMonY=s.match(/^(\d{1,2})[\/\- ]([A-Za-z]{3,9})(?:[\/\- ,]+(\d{2,4}))?$/);
+  if(dMonY){
+    const m=MONTH_MAP[dMonY[2].slice(0,3).toLowerCase()];
+    if(m){
+      const d=dMonY[1].padStart(2,"0");
+      let y=dMonY[3]||fallbackYear||String(new Date().getFullYear());
+      if(y.length===2)y="20"+y;
+      return `${y}-${m}-${d}`;
+    }
+  }
+  const monY=s.match(/^([A-Za-z]{3,9})[\/\- ](\d{2,4})$/);
+  if(monY){
+    const m=MONTH_MAP[monY[1].slice(0,3).toLowerCase()];
+    if(m){
+      let y=monY[2];if(y.length===2)y="20"+y;
+      return `${y}-${m}-01`;
+    }
+  }
   const dt=new Date(s);
   if(!isNaN(dt.getTime())){
     const y=dt.getFullYear(),m=String(dt.getMonth()+1).padStart(2,"0"),d=String(dt.getDate()).padStart(2,"0");
     return `${y}-${m}-${d}`;
   }
   return"";
+}
+function getUserFabricIsoDate(r){
+  const col=masterConfig.dateColByDb?.fabric||"";
+  const fy=inferRecordYear(r);
+  if(col==="__createdAt__"){const ts=Number(r.createdAt||0);return ts>0?new Date(ts).toISOString().slice(0,10):""}
+  if(col==="__updatedAt__"){const ts=Number(r.updatedAt||0);return ts>0?new Date(ts).toISOString().slice(0,10):""}
+  if(col)return parseIsoDate(r[col]??r.customValues?.[col],fy);
+  return parseIsoDate(r.date,fy);
 }
 function formatDisplayDate(raw){
   const s=String(raw||"").trim();
@@ -1108,6 +1170,9 @@ function startUserAccessWatchers(uid){
     uname=snap.data().name||auth.currentUser?.email||uname;
     $("#staffName").innerHTML=`<i class="ti ti-user-check"></i>${e(uname)}${assignedBuyer?` (${e(assignedBuyer)})`:""}`;
     applyUserDatabaseAccess(snap.data().databaseAccess);
+    applyUserFilterAccess(snap.data().filterAccess);
+    applyUserFilterVisibility();
+    if(started&&activeUserDatabaseId==="fabric")draw();
     if(wasFabricAccessible!==userCanAccessDatabase("fabric"))startCatalogMetaWatcher();
     const previous=activeUserDatabaseId,choices=renderUserDatabaseSwitcher();
     if(!choices.length){
@@ -1139,6 +1204,19 @@ function startUserAccessWatchers(uid){
   },error=>{
     console.error("Database access listener failed",error);
     void revokeUserAccess("ডাটাবেজ অনুমতি যাচাই করা যাচ্ছে না। পরে আবার চেষ্টা করুন।");
+  });
+  unsubLists=onSnapshot(doc(db,"config","lists"),snap=>{
+    if(!snap.exists())return;
+    const ld=snap.data();
+    masterConfig.fabricTypes=Array.isArray(ld.fabricTypes)?ld.fabricTypes:[];
+    masterConfig.statuses=Array.isArray(ld.statuses)?ld.statuses:[];
+    masterConfig.buyers=Array.isArray(ld.buyers)?ld.buyers:[];
+    masterConfig.customFields=Array.isArray(ld.customFields)?ld.customFields:[];
+    masterConfig.fabricColumns=Array.isArray(ld.fabricColumns)?ld.fabricColumns:[];
+    masterConfig.userPortalConfig=ld.userPortalConfig&&typeof ld.userPortalConfig==="object"?ld.userPortalConfig:{};
+    masterConfig.dateColByDb=ld.advancedFilterConfig?.dateColByDb||{};
+    applyUserFilterVisibility();
+    if(started)draw();
   });
 }
 
@@ -1197,6 +1275,8 @@ async function loadUserProfile(u){
   uname=d.name||u.email;
   assignedBuyer=(d.assignedBuyer||"").trim();
   applyUserDatabaseAccess(d.databaseAccess);
+  applyUserFilterAccess(d.filterAccess);
+  applyUserFilterVisibility();
   $("#staffName").innerHTML=`<i class="ti ti-user-check"></i>${e(uname)}${assignedBuyer?` (${e(assignedBuyer)})`:""}`;
   $("#viewerBox").hidden=!!assignedBuyer;
 }
@@ -1360,9 +1440,9 @@ async function load({skipMetaRead=null}={}){
     masterConfig.buyers=Array.isArray(ld.buyers)?ld.buyers:[];
     masterConfig.customFields=Array.isArray(ld.customFields)?ld.customFields:[];
     masterConfig.fabricColumns=Array.isArray(ld.fabricColumns)?ld.fabricColumns:[];
-    const showSort=ld.userPortalConfig?.showSortFilter===true;
-    if($("#userSortWrap"))$("#userSortWrap").hidden=!showSort;
-    if(!showSort&&$("#userSort"))$("#userSort").value="";
+    masterConfig.userPortalConfig=ld.userPortalConfig&&typeof ld.userPortalConfig==="object"?ld.userPortalConfig:{};
+    masterConfig.dateColByDb=ld.advancedFilterConfig?.dateColByDb||{};
+    applyUserFilterVisibility();
   }
   const types=[...new Set([...masterConfig.fabricTypes,...all.map(r=>r.category||r.fabrication).filter(Boolean)])].sort();
   const sts=[...new Set([...masterConfig.statuses,...all.map(r=>r.devStatus).filter(Boolean)])];
@@ -1409,7 +1489,7 @@ function filtered(){
   return all.filter(r=>{
     if(!canAccessRecord(r))return false;
     const typeVal=r.category||r.fabrication||"";
-    const iso=parseIsoDate(r.date);
+    const iso=getUserFabricIsoDate(r);
     if(c&&typeVal!==c)return false;
     if(s&&r.devStatus!==s)return false;
     if(m&&!iso.startsWith(m))return false;
@@ -1433,8 +1513,28 @@ function filtered(){
   });
 }
 
+function getUserDbIsoDate(record,database){
+  const dbId=database?.id||"";
+  const fy=inferRecordYear(record);
+  const chosenCol=masterConfig.dateColByDb?.[dbId]||"";
+  if(chosenCol==="__createdAt__"){const ts=Number(record.createdAt||0);return ts>0?new Date(ts).toISOString().slice(0,10):""}
+  if(chosenCol==="__updatedAt__"){const ts=Number(record.updatedAt||0);return ts>0?new Date(ts).toISOString().slice(0,10):""}
+  if(chosenCol)return parseIsoDate(record.values?.[chosenCol],fy);
+  const cols=database?.columns||[];
+  for(const col of cols){
+    if(col.type==="date"&&record.values?.[col.id]){
+      const iso=parseIsoDate(record.values[col.id],fy);
+      if(iso)return iso;
+    }
+  }
+  if(record.values?.date){const iso=parseIsoDate(record.values.date,fy);if(iso)return iso}
+  const ts=Number(record.createdAt||record.updatedAt||0);
+  return ts>0?new Date(ts).toISOString().slice(0,10):"";
+}
+
 function filteredGenericUserRecords(){
   const query=$("#q").value.trim().toLowerCase();
+  const m=$("#fMonth")?.value||"",dt=$("#fDate")?.value||"";
   const database=activeUserDatabase();
   const filters=[...$("#userDatabaseFilters").querySelectorAll("[data-user-db-filter]")]
     .map(input=>({
@@ -1444,11 +1544,18 @@ function filteredGenericUserRecords(){
     }))
     .filter(filter=>filter.value);
   $("#qClr").style.display=query?"block":"none";
-  const activeCount=filters.length+(query?1:0);
+  $("#fMonth")?.classList.toggle("filter-active",!!m);
+  $("#fDate")?.classList.toggle("filter-active",!!dt);
+  const activeCount=filters.length+[query,m,dt].filter(Boolean).length;
   $("#rstFilter").hidden=!activeCount;
   $("#mobFilterCount").textContent=activeCount?`(${activeCount})`:"";
   return genericRecords.filter(record=>{
     const values=record.values||{};
+    if(m||dt){
+      const iso=getUserDbIsoDate(record,database);
+      if(m&&!iso.startsWith(m))return false;
+      if(dt&&iso!==dt)return false;
+    }
     const hay=Object.values(values).map(value=>String(value??"")).join(" ").toLowerCase();
     return (!query||hay.includes(query))&&filters.every(({id,value,exact})=>userColumnFilterMatches(values[id],value,exact));
   });
@@ -2155,6 +2262,11 @@ document.addEventListener("keydown",ev=>{
 });
 
 // PWA Service Worker & Mobile Install Prompt
+const syncOnlineStatus=()=>{if($("#offlinePill"))$("#offlinePill").hidden=navigator.onLine};
+window.addEventListener("online",syncOnlineStatus);
+window.addEventListener("offline",syncOnlineStatus);
+syncOnlineStatus();
+
 if("serviceWorker"in navigator){
   navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
