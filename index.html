@@ -597,42 +597,14 @@ dialog.lightbox::backdrop{background:rgba(2,6,23,.85)}
 <div id="toast"></div>
 
 <script type="module">
-import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import {initializeAppCheck,ReCaptchaV3Provider,ReCaptchaEnterpriseProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
-import {initializeAuth,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,doc,getDocs,addDoc,updateDoc,getDoc,onSnapshot,query,where,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {collection,doc,getDocs,addDoc,updateDoc,getDoc,onSnapshot,query,where,increment} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {APP_VERSION,auth,db} from "./js/firebase-core.js";
+import {$,e,safeName,toast,idbGet,idbSet,idbPurgeOthers,parseIsoDate,inferRecordYear,formatDisplayDate,gid,getMainSwatch,getAttachedDocs,isPdf,iu,iuFallback,imgSrc,viewUrl,dlUrl} from "./js/utils.js";
 
 if(window.pdfjsLib){
   pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 }
-
-const cfg={apiKey:"AIzaSyBmTUyAU6G3OADmoBkFLwDg7wXJHIW-SNs",authDomain:"alim-knit-bd-ltd.firebaseapp.com",projectId:"alim-knit-bd-ltd",storageBucket:"alim-knit-bd-ltd.firebasestorage.app",messagingSenderId:"697316766719",appId:"1:697316766719:web:d2fb434b6cab388e89edca"};
-
-// Firebase App Check Configuration (Monitor Mode first; paste Site Key from Firebase Console > App Check)
-const APP_CHECK_CFG={
-  enabled:false,        // Set true after pasting your reCAPTCHA Site Key
-  provider:"v3",        // "v3" (reCAPTCHA v3) or "enterprise" (reCAPTCHA Enterprise)
-  siteKey:""            // Paste Site Key here
-};
-if(location.hostname==="localhost"||location.hostname==="127.0.0.1"){
-  self.FIREBASE_APPCHECK_DEBUG_TOKEN=true;
-}
-const app=initializeApp(cfg);
-let appCheck=null;
-if(APP_CHECK_CFG.enabled&&APP_CHECK_CFG.siteKey){
-  appCheck=initializeAppCheck(app,{
-    provider:APP_CHECK_CFG.provider==="enterprise"
-      ?new ReCaptchaEnterpriseProvider(APP_CHECK_CFG.siteKey)
-      :new ReCaptchaV3Provider(APP_CHECK_CFG.siteKey),
-    isTokenAutoRefreshEnabled:true
-  });
-}
-const auth=initializeAuth(app,{persistence:browserSessionPersistence}),db=getFirestore(app);
-
-const $=s=>document.querySelector(s);
-const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const safeName=s=>String(s||"export").replace(/[\\/:*?"<>|]+/g,"_").trim()||"export";
-const toast=m=>{const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>t.style.display="none",4500)};
 
 let all=[],page=0,started=false,sid=null,hb=null,uname="",assignedBuyer="",lastMinuteTick=0,unsubMeta=null,lastSyncedTs=0;
 let userDatabases=[{id:"fabric",name:"Fabric Database",builtin:true,columns:[]}],userDatabaseAccess="all",userFilterAccess="all",activeUserDatabaseId="fabric",genericRecords=[];
@@ -842,93 +814,10 @@ function startCatalogMetaWatcher(){
 }
 
 // IndexedDB Persistent Catalog Cache (per-user scoped, auto-purges other users on shared devices)
-const IDB_NAME="AK_RD_Cache_v1",IDB_STORE="catalog";
-function openIdb(){
-  return new Promise((res,rej)=>{
-    const req=indexedDB.open(IDB_NAME,1);
-    req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(IDB_STORE))req.result.createObjectStore(IDB_STORE)};
-    req.onsuccess=()=>res(req.result);
-    req.onerror=()=>rej(req.error);
-  });
-}
-async function idbGet(key){
-  try{
-    const idb=await openIdb();
-    return await new Promise(res=>{
-      const tx=idb.transaction(IDB_STORE,"readonly").objectStore(IDB_STORE).get(key);
-      tx.onsuccess=()=>res(tx.result||null);tx.onerror=()=>res(null);
-    });
-  }catch(_){return null}
-}
-async function idbSet(key,val){
-  try{
-    const idb=await openIdb();
-    await new Promise(res=>{
-      const tx=idb.transaction(IDB_STORE,"readwrite");
-      tx.objectStore(IDB_STORE).put(val,key);
-      tx.oncomplete=()=>res();tx.onerror=()=>res();
-    });
-  }catch(_){}
-}
-async function idbPurgeOthers(keepKey){
-  try{
-    const idb=await openIdb();
-    const tx=idb.transaction(IDB_STORE,"readwrite");
-    const st=tx.objectStore(IDB_STORE);
-    const keysReq=st.getAllKeys();
-    keysReq.onsuccess=()=>{
-      (keysReq.result||[]).forEach(k=>{if(k!==keepKey)st.delete(k)});
-    };
-  }catch(_){}
-}
-
 function fmtShrink(r){
   const p=[r.l,r.w,r.sp].filter(x=>x!==undefined&&x!=="");
   if(p.length)return `L: ${r.l||"-"} × W: ${r.w||"-"} | S: ${r.sp||"-"}`;
   return r.shrinkage||"—";
-}
-const MONTH_MAP={jan:"01",feb:"02",mar:"03",apr:"04",may:"05",jun:"06",jul:"07",aug:"08",sep:"09",oct:"10",nov:"11",dec:"12"};
-function inferRecordYear(r){
-  const refM=String(r?.ref||"").match(/[-/](\d{2}|\d{4})$/);
-  if(refM)return refM[1].length===2?("20"+refM[1]):refM[1];
-  const ts=Number(r?.createdAt||r?.updatedAt||0);
-  if(ts>0)return String(new Date(ts).getFullYear());
-  return String(new Date().getFullYear());
-}
-function parseIsoDate(raw,fallbackYear=""){
-  const s=String(raw||"").trim();
-  if(!s)return"";
-  if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;
-  const dmy=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
-  if(dmy){
-    const d=dmy[1].padStart(2,"0"),m=dmy[2].padStart(2,"0");
-    let y=dmy[3];if(y.length===2)y="20"+y;
-    return `${y}-${m}-${d}`;
-  }
-  const dMonY=s.match(/^(\d{1,2})[\/\- ]([A-Za-z]{3,9})(?:[\/\- ,]+(\d{2,4}))?$/);
-  if(dMonY){
-    const m=MONTH_MAP[dMonY[2].slice(0,3).toLowerCase()];
-    if(m){
-      const d=dMonY[1].padStart(2,"0");
-      let y=dMonY[3]||fallbackYear||String(new Date().getFullYear());
-      if(y.length===2)y="20"+y;
-      return `${y}-${m}-${d}`;
-    }
-  }
-  const monY=s.match(/^([A-Za-z]{3,9})[\/\- ](\d{2,4})$/);
-  if(monY){
-    const m=MONTH_MAP[monY[1].slice(0,3).toLowerCase()];
-    if(m){
-      let y=monY[2];if(y.length===2)y="20"+y;
-      return `${y}-${m}-01`;
-    }
-  }
-  const dt=new Date(s);
-  if(!isNaN(dt.getTime())){
-    const y=dt.getFullYear(),m=String(dt.getMonth()+1).padStart(2,"0"),d=String(dt.getDate()).padStart(2,"0");
-    return `${y}-${m}-${d}`;
-  }
-  return"";
 }
 function getUserFabricIsoDate(r){
   const col=masterConfig.dateColByDb?.fabric||"";
@@ -937,15 +826,6 @@ function getUserFabricIsoDate(r){
   if(col==="__updatedAt__"){const ts=Number(r.updatedAt||0);return ts>0?new Date(ts).toISOString().slice(0,10):""}
   if(col)return parseIsoDate(r[col]??r.customValues?.[col],fy);
   return parseIsoDate(r.date,fy);
-}
-function formatDisplayDate(raw){
-  const s=String(raw||"").trim();
-  if(!s)return"";
-  const iso=parseIsoDate(s);
-  if(!iso)return s;
-  const d=new Date(iso+"T00:00:00");
-  if(isNaN(d.getTime()))return s;
-  return d.toLocaleDateString("en-US",{year:"numeric",month:"long",day:"numeric"});
 }
 function statusClass(s){
   const v=(s||"").toLowerCase();
@@ -1295,52 +1175,6 @@ async function beat(countMinute){
   try{await updateDoc(doc(db,"users",u.uid),payload)}catch(_){}
   try{if(sid)await updateDoc(doc(db,"sessions",sid),{end:now})}catch(_){}
 }
-
-// Strict Separation: Top Main Swatch vs Bottom Attached Documents
-const gid=l=>{
-  const s=String(l||"").trim();
-  if(!s||/^data:/i.test(s)||/\/folders\//i.test(s))return"";
-  const m=s.match(/\/d\/([\w-]{20,})|[?&]id=([\w-]{20,})|^([\w-]{20,})$/);
-  return m?(m[1]||m[2]||m[3]):"";
-};
-const getMainSwatch=r=>{
-  if(r.swatchImage&&(r.swatchImage.id||r.swatchImage.dataUrl)){
-    return{id:gid(r.swatchImage.id)||r.swatchImage.id||"",dataUrl:r.swatchImage.dataUrl||"",name:r.swatchImage.name||"Main Swatch",mime:r.swatchImage.mime||"image/jpeg"};
-  }
-  if(r.uploadedImage&&/^data:image\//i.test(r.uploadedImage)){
-    return{id:"",dataUrl:r.uploadedImage,name:"Main Swatch",mime:"image/jpeg"};
-  }
-  return null;
-};
-const getAttachedDocs=r=>{
-  const out=[];
-  if(Array.isArray(r.images)&&r.images.length){
-    r.images.forEach((x,i)=>{
-      if(x.dataUrl&&/^data:(image\/|application\/pdf)/i.test(x.dataUrl)){
-        out.push({id:"",dataUrl:x.dataUrl,name:x.name||"Document "+(out.length+1),mime:x.mime||""});
-      }else{
-        const id=gid(x.id)||x.id;
-        if(id&&!/^data:/i.test(id))out.push({id,dataUrl:"",name:x.name||"Document "+(i+1),mime:x.mime||""});
-      }
-    });
-  }else if(r.imageLink){
-    String(r.imageLink).split(/[,\s]+/).map(gid).filter(Boolean).forEach((id,i)=>{
-      out.push({id,dataUrl:"",name:"Document "+(i+1),mime:""});
-    });
-  }
-  if(Array.isArray(r.attachedDocs)&&r.attachedDocs.length){
-    r.attachedDocs.forEach((d,i)=>{
-      if(d.dataUrl)out.push({id:"",dataUrl:d.dataUrl,name:d.name||"Document "+(i+1),mime:d.type||""});
-    });
-  }
-  return out;
-};
-const isPdf=im=>!!im&&(im.mime==="application/pdf"||/^data:application\/pdf/i.test(im.dataUrl||"")||/\.pdf(\?|$)/i.test(im.name||""));
-const iu=(id,w)=>`https://lh3.googleusercontent.com/d/${id}=w${w}`;
-const iuFallback=(id,w)=>`https://drive.google.com/thumbnail?id=${id}&sz=w${w}`;
-const imgSrc=(im,w)=>im.dataUrl?im.dataUrl:(isPdf(im)?iuFallback(im.id,w):iu(im.id,w));
-const viewUrl=im=>im.dataUrl?im.dataUrl:`https://drive.google.com/file/d/${im.id}/view?usp=sharing`;
-const dlUrl=im=>im.dataUrl?im.dataUrl:`https://drive.usercontent.google.com/download?id=${im.id}&export=download`;
 
 window.__imgErr=(el,id,w)=>{
   if(!el.dataset.fb&&id){el.dataset.fb="1";el.src=iuFallback(id,w)}
